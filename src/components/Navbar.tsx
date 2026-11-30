@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
 import { SchoolCrest } from './SchoolCrest';
 import { 
@@ -15,10 +16,19 @@ import {
 export const Navbar: React.FC = () => {
   const { activeTab, setActiveTab } = useSchool();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 18);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'results', label: 'Results', icon: FileText, highlight: true },
     { id: 'pta', label: 'PTA', icon: Users, isPta: true },
     { id: 'academics', label: 'Academics', icon: GraduationCap },
     { id: 'history', label: 'History & Founder', icon: BookOpen },
@@ -33,16 +43,24 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white border-b border-stone-200 shadow-xs">
+      <header
+        className={`sticky top-0 z-40 transition-all duration-300 border-b ${
+          isScrolled
+            ? 'bg-white/88 backdrop-blur-xl border-stone-200/90 shadow-md shadow-stone-900/5'
+            : 'bg-white/95 backdrop-blur-md border-stone-200 shadow-xs'
+        }`}
+      >
         {/* Main Header */}
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-20">
             {/* Logo & School Name */}
-            <div 
+            <motion.div
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.985 }}
               onClick={() => handleNavClick('home')}
               className="flex items-center gap-2.5 sm:gap-3.5 cursor-pointer group select-none"
             >
-              <SchoolCrest size="md" className="scale-90 sm:scale-100" />
+              <SchoolCrest size="md" className="scale-90 sm:scale-100 transition-transform duration-300 group-hover:rotate-3" />
               <div>
                 <div className="font-heading font-extrabold text-sm sm:text-lg md:text-xl text-[#14532d] tracking-tight group-hover:text-emerald-800 transition-colors leading-tight">
                   GHANATA SENIOR HIGH
@@ -53,7 +71,7 @@ export const Navbar: React.FC = () => {
                   <span className="text-stone-500">Dodowa</span>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center gap-1.5">
@@ -61,23 +79,7 @@ export const Navbar: React.FC = () => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 
-                if (item.highlight) {
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => handleNavClick(item.id)}
-                      className={`ml-1 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        isActive 
-                          ? 'bg-[#14532d] text-white shadow-sm ring-2 ring-[#14532d]/30'
-                          : 'bg-yellow-50 hover:bg-yellow-100 text-[#14532d] border border-yellow-300 shadow-xs'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 text-yellow-600" />
-                      <span>{item.label}</span>
-                      <span className="bg-yellow-400 text-stone-950 text-[9px] uppercase font-bold px-1.5 py-0.5 rounded">Check</span>
-                    </button>
-                  );
-                }
+
 
                 if (item.isPta) {
                   return (
@@ -86,8 +88,8 @@ export const Navbar: React.FC = () => {
                       onClick={() => handleNavClick(item.id)}
                       className={`px-3 py-2 text-xs font-semibold rounded-md transition-colors relative cursor-pointer ${
                         isActive
-                          ? 'text-[#14532d] bg-yellow-50 font-bold border border-yellow-200'
-                          : 'text-stone-700 hover:text-stone-950 hover:bg-stone-50'
+                          ? 'text-[#14532d] bg-yellow-50/90 font-bold border border-yellow-200'
+                          : 'text-stone-700 hover:text-stone-950 hover:bg-stone-100/70'
                       }`}
                     >
                       <span className="flex items-center gap-1.5">
@@ -95,7 +97,11 @@ export const Navbar: React.FC = () => {
                         <span>{item.label}</span>
                       </span>
                       {isActive && (
-                        <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#14532d] rounded-full" />
+                        <motion.span
+                          layoutId="nav-active-bar"
+                          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                          className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#14532d] rounded-full"
+                        />
                       )}
                     </button>
                   );
@@ -108,12 +114,16 @@ export const Navbar: React.FC = () => {
                     className={`px-3 py-2 text-xs font-medium rounded-md transition-colors relative cursor-pointer ${
                       isActive
                         ? 'text-[#14532d] font-semibold bg-emerald-50/70'
-                        : 'text-stone-700 hover:text-stone-950 hover:bg-stone-50'
+                        : 'text-stone-700 hover:text-stone-950 hover:bg-stone-100/70'
                     }`}
                   >
                     {item.label}
                     {isActive && (
-                      <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#14532d] rounded-full" />
+                      <motion.span
+                        layoutId="nav-active-bar"
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#14532d] rounded-full"
+                      />
                     )}
                   </button>
                 );
@@ -122,14 +132,6 @@ export const Navbar: React.FC = () => {
 
             {/* Quick Mobile Action Buttons */}
             <div className="flex items-center gap-2 lg:hidden">
-              <button
-                onClick={() => handleNavClick('results')}
-                className="px-2.5 py-1.5 bg-[#14532d] text-white text-[11px] font-bold rounded-lg shadow-xs flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
-              >
-                <FileText className="w-3.5 h-3.5 text-yellow-300" />
-                <span>Results</span>
-              </button>
-
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 rounded-lg text-stone-700 hover:text-stone-950 hover:bg-stone-100 focus:outline-none cursor-pointer"
@@ -142,35 +144,38 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Mobile Dropdown Drawer */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-stone-200 bg-white/98 backdrop-blur-md px-4 pt-3 pb-6 space-y-1.5 shadow-xl animate-in slide-in-from-top-2 duration-200">
-            {navItems.map(item => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-emerald-50 text-[#14532d] font-bold border border-emerald-200'
-                      : 'text-stone-700 hover:bg-stone-100'
-                  } ${item.highlight ? 'bg-yellow-50 text-[#14532d] border border-yellow-300' : ''}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-[#14532d]' : 'text-stone-500'}`} />
-                    <span>{item.label}</span>
-                  </div>
-                  {item.highlight && (
-                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-[#14532d] text-white">
-                      Check Terminal Slip
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="lg:hidden overflow-hidden border-t border-stone-200 bg-white/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-1.5 shadow-xl"
+            >
+              {navItems.map(item => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => handleNavClick(item.id)}
+                    className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-emerald-50 text-[#14532d] font-bold border border-emerald-200'
+                        : 'text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 ${isActive ? 'text-[#14532d]' : 'text-stone-500'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* Mobile Sticky Bottom Navigation Bar (Thumb-Friendly on Phones) */}

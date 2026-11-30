@@ -1,7 +1,9 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
 import { SchoolCrest } from './SchoolCrest';
-import { Mail, Phone, MapPin, Settings, Heart, Shield, GraduationCap } from 'lucide-react';
+import { Mail, Phone, MapPin, Settings, GraduationCap } from 'lucide-react';
+import { Reveal3D } from './Motion3D';
 
 export const Footer: React.FC = () => {
   const { schoolInfo, headTeacher, founder, setActiveTab } = useSchool();
@@ -12,9 +14,12 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="no-print bg-stone-950 text-stone-300 border-t-4 border-[#14532d]">
+    <footer className="no-print relative bg-stone-950 text-stone-300 border-t-4 border-[#14532d] overflow-x-clip">
+      {/* Ambient top glow */}
+      <div aria-hidden="true" className="absolute top-0 left-1/2 -translate-x-1/2 w-[540px] h-40 bg-emerald-700/15 blur-3xl pointer-events-none" />
+
       {/* Top Banner */}
-      <div className="bg-[#14532d] text-yellow-100 py-3 px-4 sm:px-8 border-b border-yellow-500/30">
+      <div className="relative bg-[#14532d] text-yellow-100 py-3 px-4 sm:px-8 border-b border-yellow-500/30">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2">
             <span className="font-heading font-bold text-yellow-300">CARPE DIEM</span>
@@ -24,24 +29,28 @@ export const Footer: React.FC = () => {
             <span className="hidden sm:inline">Enter to Learn, Depart to Serve</span>
           </div>
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => handleNav('developer')}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-stone-950/40 hover:bg-stone-950/70 text-yellow-300 font-semibold text-xs border border-yellow-400/40 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-stone-950/40 hover:bg-stone-950/70 text-yellow-300 font-semibold text-xs border border-yellow-400/40 transition-colors cursor-pointer shadow-xs"
           >
             <Settings className="w-3.5 h-3.5" />
             <span>Developer Portal (Update Headteacher & Records)</span>
-          </button>
+          </motion.button>
         </div>
       </div>
 
       {/* Main Footer Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
-          
+
           {/* Col 1: Brand & Logo & Motto */}
-          <div className="lg:col-span-5 space-y-4">
+          <Reveal3D direction="up" delay={0.04} className="lg:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
-              <SchoolCrest size="md" />
+              <motion.div whileHover={{ rotateY: 12, scale: 1.05 }} style={{ transformPerspective: 800 }}>
+                <SchoolCrest size="md" />
+              </motion.div>
               <div>
                 <h3 className="font-heading font-bold text-lg text-white">
                   GHANATA SENIOR HIGH SCHOOL
@@ -69,10 +78,10 @@ export const Footer: React.FC = () => {
                 <span className="text-stone-300 font-semibold">Current Headmaster:</span> {headTeacher.name}
               </div>
             </div>
-          </div>
+          </Reveal3D>
 
           {/* Col 2: Quick Links */}
-          <div className="lg:col-span-3 space-y-3">
+          <Reveal3D direction="up" delay={0.12} className="lg:col-span-3 space-y-3">
             <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider">
               Quick Navigation
             </h4>
@@ -80,24 +89,15 @@ export const Footer: React.FC = () => {
               <li>
                 <button
                   onClick={() => handleNav('home')}
-                  className="hover:text-yellow-300 transition-colors cursor-pointer"
+                  className="hover:text-yellow-300 hover:translate-x-1 transition-all cursor-pointer inline-block"
                 >
                   Home (Vision, Mission & Motto)
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => handleNav('results')}
-                  className="hover:text-yellow-300 transition-colors font-semibold text-yellow-400 cursor-pointer flex items-center gap-1.5"
-                >
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span>Student Results Checker</span>
-                </button>
-              </li>
-              <li>
-                <button
                   onClick={() => handleNav('history')}
-                  className="hover:text-yellow-300 transition-colors cursor-pointer"
+                  className="hover:text-yellow-300 hover:translate-x-1 transition-all cursor-pointer inline-block"
                 >
                   Brief History & Founder Tribute
                 </button>
@@ -105,7 +105,7 @@ export const Footer: React.FC = () => {
               <li>
                 <button
                   onClick={() => handleNav('pta')}
-                  className="hover:text-yellow-300 transition-colors cursor-pointer text-yellow-300"
+                  className="hover:text-yellow-300 hover:translate-x-1 transition-all cursor-pointer text-yellow-300 inline-block"
                 >
                   PTA Portal (Parent Announcements)
                 </button>
@@ -113,7 +113,7 @@ export const Footer: React.FC = () => {
               <li>
                 <button
                   onClick={() => handleNav('academics')}
-                  className="hover:text-yellow-300 transition-colors cursor-pointer"
+                  className="hover:text-yellow-300 hover:translate-x-1 transition-all cursor-pointer inline-block"
                 >
                   Academic Programs, Houses & School Anthem
                 </button>
@@ -121,37 +121,29 @@ export const Footer: React.FC = () => {
               <li>
                 <button
                   onClick={() => handleNav('contact')}
-                  className="hover:text-yellow-300 transition-colors cursor-pointer"
+                  className="hover:text-yellow-300 hover:translate-x-1 transition-all cursor-pointer inline-block"
                 >
                   Secretariat & Contact
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => handleNav('teacher')}
-                  className="hover:text-yellow-300 transition-colors font-medium text-yellow-200 cursor-pointer flex items-center gap-1.5 pt-0.5"
-                >
-                  <span>Teacher Mode (Input Marks)</span>
-                </button>
-              </li>
-              <li>
-                <button
                   onClick={() => handleNav('developer')}
-                  className="hover:text-yellow-300 transition-colors font-medium text-stone-400 cursor-pointer flex items-center gap-1.5 pt-0.5"
+                  className="hover:text-yellow-300 hover:translate-x-1 transition-all font-medium text-stone-400 cursor-pointer flex items-center gap-1.5 pt-0.5"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>Developer & Admin Page</span>
                 </button>
               </li>
             </ul>
-          </div>
+          </Reveal3D>
 
           {/* Col 3: Official Contact & Address */}
-          <div className="lg:col-span-4 space-y-3">
+          <Reveal3D direction="up" delay={0.18} className="lg:col-span-4 space-y-3">
             <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider">
               Official School Address
             </h4>
-            
+
             <div className="space-y-2.5 text-xs text-stone-400">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
@@ -185,7 +177,7 @@ export const Footer: React.FC = () => {
                 Ghana Education Service (GES) · Ministry of Education, Republic of Ghana.
               </div>
             </div>
-          </div>
+          </Reveal3D>
 
         </div>
 
@@ -204,3 +196,4 @@ export const Footer: React.FC = () => {
     </footer>
   );
 };
+
