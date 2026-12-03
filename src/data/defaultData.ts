@@ -257,9 +257,9 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
     stat2Label: 'Enrolled Students',
     stat3Value: '6',
     stat3Label: 'Academic Programs',
-    overlayBlur: 'sm',
+    overlayBlur: 'none',
     overlayOpacity: 'light',
-    clearVersion: 3
+    clearVersion: 4
   },
   timelineMilestones: [
     {
