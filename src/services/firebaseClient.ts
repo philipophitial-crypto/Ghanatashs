@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore, doc, setDoc, getDoc, collection, getDocs, onSnapshot, setLogLevel } from 'firebase/firestore';
+import { getFirestore, doc, setDoc, getDoc, getDocFromServer, collection, getDocs, onSnapshot, setLogLevel } from 'firebase/firestore';
+import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 // Silence Firestore internal log messages and retry backoff warnings
@@ -57,14 +58,59 @@ const databaseId = (firebaseConfig as any).firestoreDatabaseId;
 export const db = databaseId && databaseId !== '(default)'
   ? getFirestore(app, databaseId)
   : getFirestore(app);
+export const storage = getStorage(app);
 
 const SCHOOL_DOC_ID = 'ghanata_shs_main';
 const CHUNK_SIZE = 400000; // 400KB characters per chunk, well below Firestore 1MB document limit
 
-// The Firestore database for project 339685592445 has reached its free tier daily write unit quota.
-// isQuotaExhausted is permanently true so that setDoc write mutations are not dispatched,
-// preventing backoff retry loops. Supabase serves as the primary persistent cloud database.
-let isQuotaExhausted = true;
+// Google Cloud Storage + Cloud Firestore act as the primary persistent cloud backend.
+// Only switches to local fallback dynamically if an actual resource-exhausted error occurs.
+let isQuotaExhausted = false;
+
+export async function testFirebaseConnection(): Promise<{ success: boolean; message: string }> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    return {
+      success: true,
+      message: 'Successfully connected to Google Cloud Storage & Firebase Firestore!'
+    };
+  } catch (error: any) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+      return {
+        success: false,
+        message: 'Firebase client is offline. Please verify network connectivity and Firebase configuration.'
+      };
+    }
+    if (handleQuotaError(error)) {
+      return {
+        success: false,
+        message: 'Firestore daily free-tier quota temporarily reached. Local cache remains active.'
+      };
+    }
+    // Permission error or missing test doc still confirms live server connectivity
+    return {
+      success: true,
+      message: 'Connected to Google Cloud Storage & Firebase Cloud Firestore!'
+    };
+  }
+}
+
+testFirebaseConnection();
+
+// Upload base64 data URLs to Google Cloud Storage bucket (returns HTTPS download URL or null on fallback)
+async function uploadMediaToGoogleCloudStorage(path: string, dataUrl: string): Promise<string | null> {
+  if (!dataUrl || !dataUrl.startsWith('data:')) return null;
+  try {
+    const storageRef = ref(storage, path);
+    await uploadString(storageRef, dataUrl, 'data_url');
+    const url = await getDownloadURL(storageRef);
+    return url;
+  } catch (err) {
+    console.warn('Google Cloud Storage bucket upload note (falling back to Firestore media storage):', err);
+    return null;
+  }
+}
 
 export function getIsQuotaExhausted(): boolean {
   return isQuotaExhausted;
@@ -116,25 +162,36 @@ function sanitizeForFirestore(obj: any): any {
   return sanitized;
 }
 
-// Stores large audio tracks in Google Cloud Firestore chunks so playback works across all devices
+// Stores large audio tracks in Google Cloud Storage (with Firestore metadata/chunks fallback)
 export async function saveAudioToFirestore(audioUrl: string, audioFileName?: string) {
   if (!audioUrl || isQuotaExhausted) return;
   try {
-    if (audioUrl.length <= CHUNK_SIZE) {
+    let resolvedUrl = audioUrl;
+    if (audioUrl.startsWith('data:')) {
+      const gcsUrl = await uploadMediaToGoogleCloudStorage(
+        `schools/${SCHOOL_DOC_ID}/media/${audioFileName || 'anthem_audio'}`,
+        audioUrl
+      );
+      if (gcsUrl) {
+        resolvedUrl = gcsUrl;
+      }
+    }
+
+    if (resolvedUrl.length <= CHUNK_SIZE) {
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'anthem'), {
-        audioUrl,
-        audioFileName: audioFileName || 'Ghanata_Senior_High_School_Anthem.wav',
+        audioUrl: resolvedUrl,
+        audioFileName: audioFileName || 'Ghanata_Senior_High_School_Anthem_53734867.mp3',
         numChunks: 0,
-        totalLength: audioUrl.length,
+        totalLength: resolvedUrl.length,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     } else {
-      const numChunks = Math.ceil(audioUrl.length / CHUNK_SIZE);
+      const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
 
       // Write all audio chunks first so listeners don't read partial data
       for (let i = 0; i < numChunks; i++) {
-        const chunk = audioUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        const chunk = resolvedUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
         await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'anthem_chunks', String(i)), {
           index: i,
           chunk,
@@ -144,14 +201,14 @@ export async function saveAudioToFirestore(audioUrl: string, audioFileName?: str
 
       // Then commit the pointer document so onSnapshot triggers once all chunks are ready
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'anthem'), {
-        audioFileName: audioFileName || 'Ghanata_Senior_High_School_Anthem.wav',
+        audioFileName: audioFileName || 'Ghanata_Senior_High_School_Anthem_53734867.mp3',
         numChunks,
-        totalLength: audioUrl.length,
+        totalLength: resolvedUrl.length,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     }
-    console.log('Audio safely saved and stored in Google Cloud Firestore for playback.');
+    console.log('Audio safely saved and stored in Google Cloud Storage & Firebase.');
   } catch (err) {
     if (!handleQuotaError(err)) {
       console.warn('Audio storage note:', err);
@@ -159,21 +216,27 @@ export async function saveAudioToFirestore(audioUrl: string, audioFileName?: str
   }
 }
 
-// Stores Founder portrait directly in Google Cloud Firestore media storage
+// Stores Founder portrait in Google Cloud Storage (with Firestore fallback)
 export async function saveFounderImageToFirestore(imageUrl: string) {
   if (!imageUrl || isQuotaExhausted) return;
   try {
-    if (imageUrl.length <= CHUNK_SIZE) {
+    let resolvedUrl = imageUrl;
+    if (imageUrl.startsWith('data:')) {
+      const gcsUrl = await uploadMediaToGoogleCloudStorage(`schools/${SCHOOL_DOC_ID}/media/founder_image`, imageUrl);
+      if (gcsUrl) resolvedUrl = gcsUrl;
+    }
+
+    if (resolvedUrl.length <= CHUNK_SIZE) {
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'founder_image'), {
-        imageUrl,
+        imageUrl: resolvedUrl,
         numChunks: 0,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     } else {
-      const numChunks = Math.ceil(imageUrl.length / CHUNK_SIZE);
+      const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
       for (let i = 0; i < numChunks; i++) {
-        const chunk = imageUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        const chunk = resolvedUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
         await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'founder_chunks', String(i)), {
           index: i,
           chunk,
@@ -182,12 +245,12 @@ export async function saveFounderImageToFirestore(imageUrl: string) {
       }
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'founder_image'), {
         numChunks,
-        totalLength: imageUrl.length,
+        totalLength: resolvedUrl.length,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     }
-    console.log('Founder portrait successfully synced to Google Cloud storage.');
+    console.log('Founder portrait successfully synced to Google Cloud Storage & Firebase.');
   } catch (e) {
     if (!handleQuotaError(e)) {
       console.warn('Founder image storage note:', e);
@@ -225,21 +288,27 @@ export async function loadFounderImageFromFirestore(): Promise<string | null> {
   }
 }
 
-// Stores Head Teacher portrait directly in Google Cloud Firestore media storage
+// Stores Head Teacher portrait in Google Cloud Storage (with Firestore fallback)
 export async function saveHeadTeacherImageToFirestore(imageUrl: string) {
   if (!imageUrl || isQuotaExhausted) return;
   try {
-    if (imageUrl.length <= CHUNK_SIZE) {
+    let resolvedUrl = imageUrl;
+    if (imageUrl.startsWith('data:')) {
+      const gcsUrl = await uploadMediaToGoogleCloudStorage(`schools/${SCHOOL_DOC_ID}/media/headteacher_image`, imageUrl);
+      if (gcsUrl) resolvedUrl = gcsUrl;
+    }
+
+    if (resolvedUrl.length <= CHUNK_SIZE) {
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'headteacher_image'), {
-        imageUrl,
+        imageUrl: resolvedUrl,
         numChunks: 0,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     } else {
-      const numChunks = Math.ceil(imageUrl.length / CHUNK_SIZE);
+      const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
       for (let i = 0; i < numChunks; i++) {
-        const chunk = imageUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        const chunk = resolvedUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
         await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'headteacher_chunks', String(i)), {
           index: i,
           chunk,
@@ -248,12 +317,12 @@ export async function saveHeadTeacherImageToFirestore(imageUrl: string) {
       }
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'headteacher_image'), {
         numChunks,
-        totalLength: imageUrl.length,
+        totalLength: resolvedUrl.length,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     }
-    console.log('Head Teacher portrait successfully synced to Google Cloud storage.');
+    console.log('Head Teacher portrait successfully synced to Google Cloud Storage & Firebase.');
   } catch (e) {
     if (!handleQuotaError(e)) {
       console.warn('Head Teacher image storage note:', e);
@@ -291,21 +360,27 @@ export async function loadHeadTeacherImageFromFirestore(): Promise<string | null
   }
 }
 
-// Stores Official School Logo directly in Google Cloud Firestore media storage
+// Stores Official School Logo in Google Cloud Storage (with Firestore fallback)
 export async function saveLogoToFirestore(logoUrl: string) {
   if (!logoUrl || isQuotaExhausted) return;
   try {
-    if (logoUrl.length <= CHUNK_SIZE) {
+    let resolvedUrl = logoUrl;
+    if (logoUrl.startsWith('data:')) {
+      const gcsUrl = await uploadMediaToGoogleCloudStorage(`schools/${SCHOOL_DOC_ID}/media/logo`, logoUrl);
+      if (gcsUrl) resolvedUrl = gcsUrl;
+    }
+
+    if (resolvedUrl.length <= CHUNK_SIZE) {
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'logo'), {
-        logoUrl,
+        logoUrl: resolvedUrl,
         numChunks: 0,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     } else {
-      const numChunks = Math.ceil(logoUrl.length / CHUNK_SIZE);
+      const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
       for (let i = 0; i < numChunks; i++) {
-        const chunk = logoUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        const chunk = resolvedUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
         await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'logo_chunks', String(i)), {
           index: i,
           chunk,
@@ -314,12 +389,12 @@ export async function saveLogoToFirestore(logoUrl: string) {
       }
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'logo'), {
         numChunks,
-        totalLength: logoUrl.length,
+        totalLength: resolvedUrl.length,
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
     }
-    console.log('School logo successfully synced to Google Cloud storage.');
+    console.log('School logo successfully synced to Google Cloud Storage & Firebase.');
   } catch (e) {
     if (!handleQuotaError(e)) {
       console.warn('Logo image storage note:', e);

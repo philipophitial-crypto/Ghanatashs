@@ -92,8 +92,11 @@ export const Hero: React.FC = () => {
       ref={heroRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative bg-gradient-to-br from-[#072313] via-[#0d3b20] to-[#14532d] text-white overflow-hidden perspective-1600"
+      className="relative bg-[url('/assets/aistudio/file_0000000079a08210820b26a1c9860115_03585513.png')] bg-cover bg-center text-white overflow-hidden perspective-1600"
     >
+      {/* Dark emerald gradient overlay with cinematic blur for contrast and text pop */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#072313]/85 via-[#0d3b20]/80 to-[#14532d]/85 backdrop-blur-sm pointer-events-none" />
+
       {/* Layer 1 (Deepest): Atmospheric Emerald & Imperial Gold Gradient Spotlights */}
       <motion.div
         aria-hidden="true"
@@ -138,225 +141,155 @@ export const Hero: React.FC = () => {
       )}
 
       {/* Layer 4 (Foreground): Primary Grid Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-28 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Bold Typography, Entrance Animation & Quick Navigation */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-28 relative z-10 flex flex-col items-center justify-center text-center">
+        {/* Centered Bold Typography, Entrance Animation & Quick Navigation */}
+        <motion.div
+          style={shouldReduceMotion ? undefined : { y: textY, opacity: textOpacity }}
+          className="w-full max-w-4xl space-y-6 flex flex-col items-center justify-center"
+        >
+          {/* Clean Institutional Metadata */}
           <motion.div
-            style={shouldReduceMotion ? undefined : { y: textY, opacity: textOpacity }}
-            className="lg:col-span-7 space-y-6 text-center lg:text-left"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-wrap items-center justify-center gap-2.5 text-xs font-medium text-yellow-200/90 tracking-wide"
           >
-            {/* Clean Institutional Metadata */}
-            <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 text-xs font-medium text-yellow-200/90 tracking-wide"
-            >
-              <span className="flex items-center gap-1.5 font-bold text-yellow-300">
-                <Award className="w-4 h-4 text-yellow-400" />
-                Category A Senior High School
+            <span className="flex items-center gap-1.5 font-bold text-yellow-300">
+              <Award className="w-4 h-4 text-yellow-400" />
+              Category A Senior High School
+            </span>
+            <span className="text-white/30">·</span>
+            <span className="text-stone-300">Dodowa, Greater Accra</span>
+            <span className="text-white/30">·</span>
+            <span className="text-yellow-400 font-semibold">Est. 1936</span>
+          </motion.div>
+
+          {/* Large Bold Hero Typography */}
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.75, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-3 w-full"
+          >
+            <h1 className="font-heading text-4xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight leading-[1.12]">
+              <span className="block text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
+                GHANATA
               </span>
-              <span className="text-white/30">·</span>
-              <span className="text-stone-300">Dodowa, Greater Accra</span>
-              <span className="text-white/30">·</span>
-              <span className="text-yellow-400 font-semibold">Est. 1936</span>
-            </motion.div>
-
-            {/* Large Bold Hero Typography */}
-            <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 24, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.75, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-3"
-            >
-              <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]">
-                <span className="block text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
-                  GHANATA
-                </span>
-                <span className="block mt-1 text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
-                  SENIOR HIGH SCHOOL
-                </span>
-              </h1>
-              <p className="text-xl sm:text-2xl font-academic italic text-yellow-100/95 font-medium pt-1">
-                "{schoolInfo.mottoLatin}" ·{' '}
-                <span className="font-sans not-italic text-stone-200 text-base sm:text-lg">
-                  {schoolInfo.mottoEnglish}
-                </span>
-              </p>
-            </motion.div>
-
-            {/* Introduction paragraph */}
-            <motion.p
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="text-stone-200/95 text-sm sm:text-base max-w-2xl leading-relaxed text-justify lg:text-left mx-auto lg:mx-0"
-            >
-              Founded in 1936 by <strong className="text-yellow-300">Rev. Emmanuel Osabutey-Aguedze</strong>, Ghanata Senior High School has nurtured generations of illustrious leaders, scholars, and professionals across Ghana and the globe beneath the Shai Hills of Dodowa.
-            </motion.p>
-
-            {/* Interactive 3D Action Buttons */}
-            <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2"
-            >
-              <motion.button
-                whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.03 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                onClick={() => setActiveTab('academics')}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-400 hover:from-yellow-300 hover:to-amber-200 text-stone-950 font-bold text-sm shadow-[0_12px_30px_-8px_rgba(250,204,21,0.55)] transition-all cursor-pointer"
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>Explore Academic Programs</span>
-                <ArrowRight className="w-4 h-4 ml-1" />
-              </motion.button>
-
-              <motion.button
-                whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                onClick={() => setActiveTab('history')}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm backdrop-blur-md border border-white/20 shadow-lg transition-colors cursor-pointer"
-              >
-                <BookOpen className="w-4 h-4 text-yellow-300" />
-                <span>School History & Founder</span>
-              </motion.button>
-
-              <motion.button
-                whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                onClick={() => {
-                  setActiveTab('academics');
-                  setTimeout(() => {
-                    const el = document.getElementById('school-anthem-section');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }, 120);
-                }}
-                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-yellow-200 font-medium text-sm backdrop-blur-md border border-yellow-400/30 shadow-lg transition-colors cursor-pointer"
-              >
-                <Music className="w-4 h-4 text-yellow-300" />
-                <span>School Anthem & Audio</span>
-              </motion.button>
-
-              <motion.button
-                whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                onClick={() => setActiveTab('pta')}
-                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 font-medium text-sm backdrop-blur-md border border-white/20 shadow-lg transition-colors cursor-pointer"
-              >
-                <Users className="w-4 h-4 text-yellow-300" />
-                <span>PTA Notices</span>
-              </motion.button>
-
-              <button
-                onClick={() => {
-                  const elem = document.getElementById('headteacher-section');
-                  if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-lg text-yellow-200/90 hover:text-white text-sm hover:underline cursor-pointer"
-              >
-                <span>Meet Head Teacher</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </motion.div>
-
-            {/* Key Trust Signals with 3D Depth Elevation */}
-            <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
-              className="grid grid-cols-3 gap-4 pt-5 border-t border-white/15 max-w-lg mx-auto lg:mx-0 text-left"
-            >
-              <div className="group">
-                <div className="font-heading text-xl sm:text-2xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
-                  88+
-                </div>
-                <div className="text-[11px] sm:text-xs text-stone-300">Years of Academic Excellence</div>
-              </div>
-              <div className="group">
-                <div className="font-heading text-xl sm:text-2xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
-                  3,200+
-                </div>
-                <div className="text-[11px] sm:text-xs text-stone-300">Enrolled Students</div>
-              </div>
-              <div className="group">
-                <div className="font-heading text-xl sm:text-2xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
-                  6
-                </div>
-                <div className="text-[11px] sm:text-xs text-stone-300">Academic Programs</div>
-              </div>
-            </motion.div>
+              <span className="block mt-1 text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
+                SENIOR HIGH SCHOOL
+              </span>
+            </h1>
+            <p className="text-xl sm:text-2xl font-academic italic text-yellow-100/95 font-medium pt-1">
+              "{schoolInfo.mottoLatin}" ·{' '}
+              <span className="font-sans not-italic text-stone-200 text-base sm:text-lg">
+                {schoolInfo.mottoEnglish}
+              </span>
+            </p>
           </motion.div>
 
-          {/* Right Column: Interactive 3D Perspective Ghanata Showcase Card */}
-          <motion.div
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 36, rotateY: -10, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, rotateY: 0, scale: 1 }}
-            transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            style={shouldReduceMotion ? undefined : { y: cardY, rotateX: cardRotateX, transformPerspective: 1300 }}
-            className="lg:col-span-5"
+          {/* Introduction paragraph */}
+          <motion.p
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="text-stone-200/95 text-sm sm:text-base max-w-2xl leading-relaxed text-center mx-auto"
           >
-            <Tilt3DCard
-              maxTilt={6}
-              scaleOnHover={1.015}
-              glowColor="rgba(250, 204, 21, 0.16)"
-              className="rounded-2xl"
+            Founded in 1936 by <strong className="text-yellow-300">Rev. Emmanuel Osabutey-Aguedze</strong>, Ghanata Senior High School has nurtured generations of illustrious leaders, scholars, and professionals across Ghana and the globe beneath the Shai Hills of Dodowa.
+          </motion.p>
+
+          {/* Interactive 3D Action Buttons */}
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-wrap items-center justify-center gap-3 pt-2"
+          >
+            <motion.button
+              whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.03 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+              onClick={() => setActiveTab('academics')}
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-400 hover:from-yellow-300 hover:to-amber-200 text-stone-950 font-bold text-sm shadow-[0_12px_30px_-8px_rgba(250,204,21,0.55)] transition-all cursor-pointer"
             >
-              <div className="bg-white/98 text-stone-900 rounded-2xl p-6 sm:p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.65)] border-4 border-yellow-400/90 relative preserve-3d">
-                {/* Floating elevated Crest emblem at higher Z plane */}
-                <div className="absolute -top-6 right-6" style={{ transform: 'translateZ(26px)' }}>
-                  <Floating3D duration={5} amplitude={3} rotateAmplitude={2}>
-                    <div className="bg-[#14532d] p-2.5 rounded-2xl shadow-xl border-2 border-yellow-400">
-                      <SchoolCrest size="sm" />
-                    </div>
-                  </Floating3D>
-                </div>
+              <GraduationCap className="w-4 h-4" />
+              <span>Explore Academic Programs</span>
+              <ArrowRight className="w-4 h-4 ml-1" />
+            </motion.button>
 
-                <div className="mb-5">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-[#14532d] text-[11px] font-bold uppercase tracking-wider mb-2">
-                    <Sparkles className="w-3 h-3 text-yellow-700" />
-                    <span>Category A Public Institution</span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-stone-900 font-heading">
-                    Ghanata Senior High School
-                  </h3>
-                  <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">
-                    Centrally located in Dodowa, Shai-Osudoku District, Greater Accra Region. Dedicated to holistic secondary education, moral uprightness, and academic distinction.
-                  </p>
-                </div>
+            <motion.button
+              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+              onClick={() => setActiveTab('history')}
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm backdrop-blur-md border border-white/20 shadow-lg transition-colors cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-yellow-300" />
+              <span>School History & Founder</span>
+            </motion.button>
 
-                {/* Highlights Grid */}
-                <div className="grid grid-cols-2 gap-3 mb-5">
-                  <div className="bg-stone-50 p-3 rounded-xl border border-stone-200">
-                    <span className="text-[10px] font-bold text-yellow-800 uppercase block">Curriculum</span>
-                    <span className="text-xs font-bold text-stone-900">6 Specialized Courses</span>
-                  </div>
-                  <div className="bg-stone-50 p-3 rounded-xl border border-stone-200">
-                    <span className="text-[10px] font-bold text-yellow-800 uppercase block">Residential</span>
-                    <span className="text-xs font-bold text-stone-900">6 Houses of Residence</span>
-                  </div>
-                </div>
+            <motion.button
+              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+              onClick={() => {
+                setActiveTab('academics');
+                setTimeout(() => {
+                  const el = document.getElementById('school-anthem-section');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }, 120);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-yellow-200 font-medium text-sm backdrop-blur-md border border-yellow-400/30 shadow-lg transition-colors cursor-pointer"
+            >
+              <Music className="w-4 h-4 text-yellow-300" />
+              <span>School Anthem & Audio</span>
+            </motion.button>
 
-                {/* Quick Navigation Action */}
-                <button
-                  onClick={() => setActiveTab('academics')}
-                  className="w-full py-3.5 px-4 bg-gradient-to-r from-[#14532d] to-[#0f4223] hover:from-[#0b331c] hover:to-[#14532d] text-white font-bold rounded-xl text-sm shadow-lg shadow-[#14532d]/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Building2 className="w-4 h-4 text-yellow-300" />
-                  <span>Discover Academic Departments</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+            <motion.button
+              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+              onClick={() => setActiveTab('pta')}
+              className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 font-medium text-sm backdrop-blur-md border border-white/20 shadow-lg transition-colors cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-yellow-300" />
+              <span>PTA Notices</span>
+            </motion.button>
 
-                {/* Secure / Verified Notice */}
-                <div className="mt-5 pt-4 border-t border-stone-200 flex items-center gap-2 text-[11px] text-stone-500 bg-stone-100/70 p-2.5 rounded-lg">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>Official Portal of Ghanata Senior High School · Est. 1936</span>
-                </div>
-              </div>
-            </Tilt3DCard>
+            <button
+              onClick={() => {
+                const elem = document.getElementById('headteacher-section');
+                if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-lg text-yellow-200/90 hover:text-white text-sm hover:underline cursor-pointer"
+            >
+              <span>Meet Head Teacher</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </motion.div>
-        </div>
+
+          {/* Key Trust Signals with 3D Depth Elevation */}
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-3 gap-6 pt-6 border-t border-white/15 max-w-lg mx-auto text-center w-full"
+          >
+            <div className="group">
+              <div className="font-heading text-2xl sm:text-3xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
+                88+
+              </div>
+              <div className="text-[11px] sm:text-xs text-stone-300">Years of Academic Excellence</div>
+            </div>
+            <div className="group">
+              <div className="font-heading text-2xl sm:text-3xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
+                3,200+
+              </div>
+              <div className="text-[11px] sm:text-xs text-stone-300">Enrolled Students</div>
+            </div>
+            <div className="group">
+              <div className="font-heading text-2xl sm:text-3xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
+                6
+              </div>
+              <div className="text-[11px] sm:text-xs text-stone-300">Academic Programs</div>
+            </div>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );

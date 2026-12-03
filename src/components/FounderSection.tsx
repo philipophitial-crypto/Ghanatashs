@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
+import { DEFAULT_FOUNDER } from '../data/defaultData';
 import { SchoolCrest } from './SchoolCrest';
 import { Quote, Award, Sparkles, HeartHandshake, UserX } from 'lucide-react';
 import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard, Floating3D } from './Motion3D';
@@ -8,15 +9,18 @@ import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard, Floating3D } f
 export const FounderSection: React.FC = () => {
   const { founder } = useSchool();
   const [imgError, setImgError] = useState(false);
-  const [resolvedImage, setResolvedImage] = useState<string>('');
-
   const rawImage = founder.imageUrl;
+  const [resolvedImage, setResolvedImage] = useState<string>(() =>
+    rawImage && rawImage.length > 20 && rawImage !== 'stored_in_google_cloud' && rawImage !== '/founder.jpg'
+      ? rawImage
+      : DEFAULT_FOUNDER.imageUrl
+  );
 
   useEffect(() => {
     let isMounted = true;
     setImgError(false);
 
-    if (rawImage && rawImage.length > 20 && rawImage !== 'stored_in_google_cloud') {
+    if (rawImage && rawImage.length > 20 && rawImage !== 'stored_in_google_cloud' && rawImage !== '/founder.jpg') {
       setResolvedImage(rawImage);
       return;
     }
@@ -24,15 +28,15 @@ export const FounderSection: React.FC = () => {
     import('../utils/mediaStorage').then(({ getPersistentMedia }) => {
       getPersistentMedia('founder_portrait').then(cached => {
         if (isMounted) {
-          if (cached && cached.length > 20 && cached !== 'stored_in_google_cloud') {
+          if (cached && cached.length > 20 && cached !== 'stored_in_google_cloud' && cached !== '/founder.jpg') {
             setResolvedImage(cached);
           } else {
-            setResolvedImage('');
+            setResolvedImage(DEFAULT_FOUNDER.imageUrl);
           }
         }
       });
     }).catch(() => {
-      if (isMounted) setResolvedImage('');
+      if (isMounted) setResolvedImage(DEFAULT_FOUNDER.imageUrl);
     });
 
     return () => { isMounted = false; };

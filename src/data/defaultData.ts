@@ -221,7 +221,9 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
     stanzas: [
       "God's grace abide with Ghanata\nStar bright with blessings manifold\nCarpet Diem Excelling\nSempe merabllis oo Ghanata",
       "Chorus:\nEagle flighted we, descening\nBlessed with joyful braze and bronze\nVictorious our crown\nSempe merabllis oo Ghanata\nEagle flighted we, discerning\nBlessed with joyful braze and bronze\nVictorious our crown"
-    ]
+    ],
+    audioUrl: '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3',
+    audioFileName: 'Ghanata_Senior_High_School_Anthem_53734867.mp3'
   },
   logoUrl: '/logo.png',
   coreValues: [
@@ -250,7 +252,7 @@ export const DEFAULT_FOUNDER: FounderProfile = {
   name: 'Rev. Emmanuel Osabutey-Aguedze',
   title: 'Founder & Pioneer Principal',
   yearsOfLife: '1902 to 1978',
-  imageUrl: '',
+  imageUrl: '/assets/aistudio/images__19__dc97e79a.jpeg',
   foundingYear: 1936,
   originalName: 'Gold Coast Sub-Senior College',
   originalLocation: 'Adidome, Volta Region',

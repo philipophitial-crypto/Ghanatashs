@@ -52,15 +52,11 @@ import {
   saveFounderImageToFirestore, 
   saveHeadTeacherImageToFirestore,
   saveLogoToFirestore,
-  saveAudioToFirestore
+  saveAudioToFirestore,
+  testFirebaseConnection
 } from '../services/firebaseClient';
 import { setPersistentMedia, getPersistentMedia, removePersistentMedia } from '../utils/mediaStorage';
-import { 
-  getSupabaseConfig, 
-  setSupabaseConfig, 
-  testSupabaseConnection, 
-  SUPABASE_SETUP_SQL 
-} from '../services/supabaseClient';
+
 import { 
   generateUniqueIndexNumber, 
   formatFullClass, 
@@ -132,7 +128,6 @@ export const DeveloperPortal: React.FC = () => {
     | 'students'
     | 'pta-manager'
     | 'teacher-password'
-    | 'supabase-sync'
     | 'firebase-sync'
     | 'courses-classes'
     | 'batch-promotions';
@@ -165,7 +160,6 @@ export const DeveloperPortal: React.FC = () => {
       case 'students': return 'Students Results';
       case 'pta-manager': return 'PTA Announcements';
       case 'teacher-password': return 'Teacher Password';
-      case 'supabase-sync': return 'Supabase Database';
       case 'firebase-sync': return 'Cloud Storage Sync';
       case 'courses-classes': return 'Courses & Classes';
       case 'batch-promotions': return 'Batch Promotions';
@@ -209,12 +203,6 @@ export const DeveloperPortal: React.FC = () => {
     showToast('Changes indicator cleared.');
   };
 
-  // Supabase Primary Storage state
-  const [supabaseUrlInput, setSupabaseUrlInput] = useState(() => getSupabaseConfig().url);
-  const [supabaseKeyInput, setSupabaseKeyInput] = useState(() => getSupabaseConfig().anonKey);
-  const [supabaseTestResult, setSupabaseTestResult] = useState<{ success: boolean; message: string } | null>(null);
-  const [isTestingSupabase, setIsTestingSupabase] = useState(false);
-  const [copiedSql, setCopiedSql] = useState(false);
 
   // Real-time live synchronization toggle (Active by default!)
   const [realTimeSync, setRealTimeSync] = useState(true);
@@ -311,17 +299,21 @@ export const DeveloperPortal: React.FC = () => {
   // Founder form state
   const [founderForm, setFounderForm] = useState<FounderProfile>({
     ...founder,
-    imageUrl: (founder.imageUrl && founder.imageUrl !== 'stored_in_google_cloud') ? founder.imageUrl : ''
+    imageUrl: (founder.imageUrl && founder.imageUrl !== 'stored_in_google_cloud' && founder.imageUrl !== '/founder.jpg')
+      ? founder.imageUrl
+      : DEFAULT_FOUNDER.imageUrl
   });
 
   React.useEffect(() => {
     const rawImg = founder.imageUrl;
-    if (rawImg && rawImg.length > 20 && rawImg !== 'stored_in_google_cloud') {
+    if (rawImg && rawImg.length > 20 && rawImg !== 'stored_in_google_cloud' && rawImg !== '/founder.jpg') {
       setFounderForm(prev => ({ ...prev, imageUrl: rawImg }));
     } else {
       getPersistentMedia('founder_portrait').then(cached => {
-        if (cached && cached.length > 20 && cached !== 'stored_in_google_cloud') {
+        if (cached && cached.length > 20 && cached !== 'stored_in_google_cloud' && cached !== '/founder.jpg') {
           setFounderForm(prev => ({ ...prev, imageUrl: cached }));
+        } else {
+          setFounderForm(prev => ({ ...prev, imageUrl: DEFAULT_FOUNDER.imageUrl }));
         }
       });
     }
@@ -633,27 +625,29 @@ export const DeveloperPortal: React.FC = () => {
   };
 
   const handleResetAnthemAudio = async () => {
+    const officialUrl = '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3';
+    const officialName = 'Ghanata_Senior_High_School_Anthem_53734867.mp3';
     setAnthemForm(prev => ({
       ...prev,
-      audioUrl: '',
-      audioFileName: '',
+      audioUrl: officialUrl,
+      audioFileName: officialName,
       customFanfareNote: ''
     }));
     const updated = {
       ...schoolInfo,
       anthem: {
         ...schoolInfo.anthem,
-        audioUrl: undefined,
-        audioFileName: undefined,
+        audioUrl: officialUrl,
+        audioFileName: officialName,
         customFanfareNote: undefined
       }
     };
     updateSchoolInfo(updated);
-    registerChange('anthem', 'Ceremonial fanfare audio reset');
+    registerChange('anthem', 'Official Ghanata School Anthem restored');
     await removePersistentMedia('anthem_audio');
     await removePersistentMedia('anthem_filename');
     await syncToFirebaseAccount({ schoolInfo: updated });
-    showToast('Ceremonial fanfare audio reset to official default fanfare.');
+    showToast('Anthem audio reset to the official Ghanata Senior High School Anthem.');
   };
 
   const handleRestoreOfficialLyrics = async () => {
@@ -1276,18 +1270,6 @@ export const DeveloperPortal: React.FC = () => {
             )}
           </button>
 
-          <button
-            onClick={() => setActiveDevTab('supabase-sync')}
-            className={`px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
-              activeTab === 'supabase-sync'
-                ? 'bg-[#14532d] text-white shadow-xs'
-                : 'bg-white text-stone-700 hover:bg-stone-200 border border-stone-200'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>Supabase Primary Storage</span>
-            <span className="text-[10px] bg-emerald-500 text-white px-1.5 py-0.2 rounded font-bold">Primary</span>
-          </button>
 
           <button
             onClick={() => setActiveDevTab('firebase-sync')}
@@ -1298,7 +1280,8 @@ export const DeveloperPortal: React.FC = () => {
             }`}
           >
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Firebase Secondary Backup</span>
+            <span>Google Cloud &amp; Firebase</span>
+            <span className="text-[10px] bg-emerald-500 text-white px-1.5 py-0.2 rounded font-bold">Primary</span>
           </button>
 
           <button
@@ -1630,7 +1613,7 @@ export const DeveloperPortal: React.FC = () => {
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover object-top"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/founder.jpg';
+                          (e.target as HTMLImageElement).src = DEFAULT_FOUNDER.imageUrl;
                         }}
                       />
                       <div className="absolute inset-x-0 bottom-0 bg-stone-950/85 p-2 text-center text-white text-[11px] font-medium">
@@ -1863,7 +1846,7 @@ export const DeveloperPortal: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <audio
                       ref={portalAudioRef}
-                      src={(anthemForm.audioUrl && anthemForm.audioUrl !== 'stored_in_google_cloud') ? anthemForm.audioUrl : '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav'}
+                      src={(anthemForm.audioUrl && anthemForm.audioUrl !== 'stored_in_google_cloud') ? anthemForm.audioUrl : '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3'}
                       onEnded={() => setIsAnthemAudioPlaying(false)}
                     />
                     <button
@@ -1878,15 +1861,15 @@ export const DeveloperPortal: React.FC = () => {
                         {isAnthemAudioPlaying ? 'Playing Audio Preview...' : 'Click to Preview Audio'}
                       </div>
                       <div className="text-[11px] text-stone-400">
-                        {anthemForm.audioFileName ? `Custom: ${anthemForm.audioFileName}` : 'Default Ceremonial Fanfare (44.1 kHz WAV)'}
+                        {anthemForm.audioFileName ? `Active: ${anthemForm.audioFileName}` : 'Official Ghanata School Anthem (MP3)'}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <a
-                      href={(anthemForm.audioUrl && anthemForm.audioUrl !== 'stored_in_google_cloud') ? anthemForm.audioUrl : '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav'}
-                      download={anthemForm.audioFileName || 'Ghanata_Senior_High_School_Anthem_Fanfare.wav'}
+                      href={(anthemForm.audioUrl && anthemForm.audioUrl !== 'stored_in_google_cloud') ? anthemForm.audioUrl : '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3'}
+                      download={anthemForm.audioFileName || 'Ghanata_Senior_High_School_Anthem_53734867.mp3'}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-lg text-xs font-medium cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5 text-yellow-300" />
@@ -2867,34 +2850,11 @@ export const DeveloperPortal: React.FC = () => {
                       <td className="p-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <button
-                            onClick={() => {
-                              setActiveResultStudentId(st.id);
-                              setActiveTab('results');
-                              setTimeout(() => {
-                                window.print();
-                              }, 250);
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 bg-stone-900 hover:bg-stone-800 text-white rounded transition-colors text-[11px] font-semibold cursor-pointer"
-                            title="Print student terminal report slip"
-                          >
-                            <Printer className="w-3 h-3" />
-                            <span>Print</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              setActiveResultStudentId(st.id);
-                              setActiveTab('results');
-                            }}
-                            className="px-2 py-1 bg-stone-100 hover:bg-[#14532d] hover:text-white text-stone-700 rounded transition-colors text-[11px] font-semibold cursor-pointer"
-                          >
-                            View Slip
-                          </button>
-                          <button
                             onClick={async () => {
                               if (window.confirm(`Delete record for ${st.studentName}?`)) {
                                 deleteStudentResult(st.id);
                                 await syncToFirebaseAccount();
-                                showToast(`Deleted result record for ${st.studentName}`);
+                                showToast(`Deleted student record for ${st.studentName}`);
                               }
                             }}
                             className="p-1 text-stone-400 hover:text-rose-600 rounded transition-colors cursor-pointer"
@@ -3225,8 +3185,9 @@ export const DeveloperPortal: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 10: SUPABASE PRIMARY CLOUD DATABASE */}
-        {activeTab === 'supabase-sync' && (
+
+        {/* TAB: GOOGLE CLOUD STORAGE & FIREBASE PRIMARY DATABASE */}
+        {activeTab === 'firebase-sync' && (
           <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
             <div className="border-b border-stone-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -3235,206 +3196,32 @@ export const DeveloperPortal: React.FC = () => {
                     Primary Cloud Storage
                   </span>
                   <span className="text-xs font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md">
-                    PostgreSQL Database
+                    Google Cloud Storage &amp; Firebase Firestore
                   </span>
                 </div>
-                <h2 className="font-heading text-lg sm:text-xl font-bold text-stone-900">
-                  Supabase Cloud Storage & Real-Time Sync
+                <h2 className="font-heading text-lg sm:text-xl font-bold text-stone-900 mt-0.5">
+                  Google Cloud Storage &amp; Firebase Sync (philipophitial1@gmail.com)
                 </h2>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  Supabase is configured as the primary cloud database for Ghanata Senior High School. All school metadata, student results, founder/headteacher portraits, audio fanfares, and class configurations are persisted to your PostgreSQL tables.
+                <p className="text-xs text-stone-500 mt-1">
+                  Google Cloud Storage and Firebase Cloud Firestore serve as the primary cloud persistence layer for all Ghanata SHS metadata, student records, portraits, official anthem audio, PTA notices, and class configurations.
                 </p>
               </div>
-
-              <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold ${
-                  getSupabaseConfig().isConfigured 
-                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' 
-                    : 'bg-amber-100 text-amber-900 border border-amber-300'
-                }`}>
-                  <span className={`w-2 h-2 rounded-full ${getSupabaseConfig().isConfigured ? 'bg-emerald-600 animate-pulse' : 'bg-amber-600'}`} />
-                  <span>{getSupabaseConfig().isConfigured ? 'Supabase Connected' : 'Configuration Required'}</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Supabase Connection Setup Form */}
-            <form onSubmit={async (e) => {
-              e.preventDefault();
-              if (!supabaseUrlInput.trim() || !supabaseKeyInput.trim()) {
-                alert('Please enter both your Supabase Project URL and Anon Public Key.');
-                return;
-              }
-              setSupabaseConfig(supabaseUrlInput.trim(), supabaseKeyInput.trim());
-              setIsTestingSupabase(true);
-              setSupabaseTestResult(null);
-              const res = await testSupabaseConnection();
-              setIsTestingSupabase(false);
-              setSupabaseTestResult(res);
-              if (res.success) {
-                showToast('Supabase successfully verified and set as Primary Storage!');
-                await syncToFirebaseAccount();
-              }
-            }} className="bg-stone-50 border border-stone-200 rounded-2xl p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-heading font-bold text-stone-900 text-sm">
-                  Supabase Cloud Credentials (Saved in Browser & Live Active)
-                </h3>
-                <span className="text-[11px] text-stone-500">
-                  Project: <strong className="font-mono text-emerald-800">wgizaplbphqmulqgylzx</strong>
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
-                    Supabase Project URL:
-                  </label>
-                  <input
-                    type="url"
-                    required
-                    value={supabaseUrlInput}
-                    onChange={(e) => setSupabaseUrlInput(e.target.value)}
-                    placeholder="https://your-project.supabase.co"
-                    className="w-full px-3 py-2 text-xs font-mono border border-stone-300 rounded-lg bg-white focus:outline-none focus:border-[#14532d]"
-                  />
-                  <p className="text-[11px] text-stone-500 mt-1">Found under Supabase Dashboard &gt; Project Settings &gt; API</p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider mb-1">
-                    Supabase Anon Public API Key:
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={supabaseKeyInput}
-                    onChange={(e) => setSupabaseKeyInput(e.target.value)}
-                    placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                    className="w-full px-3 py-2 text-xs font-mono border border-stone-300 rounded-lg bg-white focus:outline-none focus:border-[#14532d]"
-                  />
-                  <p className="text-[11px] text-stone-500 mt-1">Found under Project Settings &gt; API &gt; Project API keys</p>
-                </div>
-              </div>
-
-              {supabaseTestResult && (
-                <div className={`p-3 rounded-lg text-xs font-medium flex items-center gap-2 border ${
-                  supabaseTestResult.success 
-                    ? 'bg-emerald-50 text-emerald-900 border-emerald-300' 
-                    : 'bg-rose-50 text-rose-900 border-rose-300'
-                }`}>
-                  {supabaseTestResult.success ? (
-                    <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  )}
-                  <span>{supabaseTestResult.message}</span>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={isTestingSupabase}
-                  className="px-5 py-2.5 bg-[#14532d] hover:bg-emerald-900 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer flex items-center gap-2"
-                >
-                  <Save className="w-4 h-4 text-yellow-400" />
-                  <span>{isTestingSupabase ? 'Testing & Saving...' : 'Save & Verify Supabase Primary Storage'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isTestingSupabase}
-                  onClick={async () => {
-                    if (!supabaseUrlInput.trim() || !supabaseKeyInput.trim()) {
-                      alert('Please provide Supabase Project URL and Anon Key first.');
-                      return;
-                    }
-                    setSupabaseConfig(supabaseUrlInput.trim(), supabaseKeyInput.trim());
-                    setIsTestingSupabase(true);
-                    setSupabaseTestResult(null);
-                    const res = await testSupabaseConnection();
-                    setIsTestingSupabase(false);
-                    setSupabaseTestResult(res);
-                  }}
-                  className="px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-800 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  <span>Test Connection Only</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const ok = await syncToFirebaseAccount();
-                    if (ok) {
-                      showToast('Successfully pushed all records, students, portraits and audio to Supabase Primary Cloud Database!');
-                    }
-                  }}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ml-auto"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Sync All Records to Supabase Now</span>
-                </button>
-              </div>
-            </form>
-
-            {/* SQL Table Initialization Schema */}
-            <div className="bg-stone-900 text-white rounded-2xl p-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-heading font-bold text-sm text-yellow-400">
-                    Supabase PostgreSQL Tables Setup (Run in Supabase SQL Editor)
-                  </h4>
-                  <p className="text-xs text-stone-400">
-                    If this is a new Supabase project, copy and run this SQL query once to create the required tables.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(SUPABASE_SETUP_SQL);
-                    setCopiedSql(true);
-                    setTimeout(() => setCopiedSql(false), 2500);
-                  }}
-                  className="px-3.5 py-1.5 bg-stone-800 hover:bg-stone-700 text-yellow-300 border border-stone-700 rounded-lg text-xs font-mono font-bold cursor-pointer transition-colors"
-                >
-                  {copiedSql ? '✓ Copied SQL!' : 'Copy SQL Schema'}
-                </button>
-              </div>
-
-              <pre className="bg-stone-950 p-4 rounded-xl text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-48 border border-stone-800">
-                {SUPABASE_SETUP_SQL}
-              </pre>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 11: FIREBASE SECONDARY BACKUP */}
-        {activeTab === 'firebase-sync' && (
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
-            <div className="border-b border-stone-200 pb-4">
-              <span className="text-xs font-bold text-stone-500 uppercase tracking-widest">
-                Secondary Cloud Backup
-              </span>
-              <h2 className="font-heading text-lg sm:text-xl font-bold text-stone-900 mt-0.5">
-                Firebase Firestore Backup (philipophitial1@gmail.com)
-              </h2>
-              <p className="text-xs text-stone-500 mt-1">
-                Secondary backup storage. Primary writes are automatically routed to your Supabase PostgreSQL cloud database.
-              </p>
             </div>
 
             <div className="bg-stone-50 border border-stone-200 rounded-xl p-6 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-stone-700 text-white flex items-center justify-center font-bold text-base shadow-xs">
-                  🔥
+                <div className="w-10 h-10 rounded-xl bg-[#14532d] text-yellow-400 flex items-center justify-center font-bold text-base shadow-xs">
+                  <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-heading font-bold text-stone-900 text-sm">
-                    Firebase Cloud Firestore (Secondary)
+                    Google Cloud Storage &amp; Firebase Firestore (Active Primary)
                   </h3>
                   <p className="text-xs text-stone-600">
-                    Account: <strong className="font-mono">philipophitial1@gmail.com</strong> (Project ID: melodic-cocoa-22ts5)
+                    Account: <strong className="font-mono">philipophitial1@gmail.com</strong> · Project: <strong className="font-mono">melodic-cocoa-22ts5</strong>
+                  </p>
+                  <p className="text-[11px] text-stone-500 font-mono">
+                    Bucket: melodic-cocoa-22ts5.firebasestorage.app · DB: ai-studio-ghanataseniorhig-5c0fb3e9-0412-427b-8d00-81592ba308e5
                   </p>
                 </div>
               </div>
@@ -3445,6 +3232,32 @@ export const DeveloperPortal: React.FC = () => {
                   <span>{firebaseSyncStatus}</span>
                 </div>
               )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await testFirebaseConnection();
+                    showToast(res.message);
+                  }}
+                  className="px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-800 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Test Cloud Connection
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await syncToFirebaseAccount();
+                    if (ok) {
+                      showToast('Successfully synced all records, portraits, and official anthem to Google Cloud Storage & Firebase!');
+                    }
+                  }}
+                  className="px-4 py-2 bg-[#14532d] hover:bg-emerald-900 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5 text-yellow-400" />
+                  <span>Sync All Records to Google Cloud Now</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -3708,14 +3521,6 @@ export const DeveloperPortal: React.FC = () => {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('results')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer w-fit"
-                >
-                  <Eye className="w-3.5 h-3.5 text-yellow-400" />
-                  <span>View Public Results Page</span>
-                </button>
               </div>
 
               {/* Live Batch Transition Statistics */}
@@ -3830,7 +3635,7 @@ export const DeveloperPortal: React.FC = () => {
                   <li><strong>Form 1 students</strong> automatically advance to <strong>Form 2</strong> (`{nextAcademicYearInput}`).</li>
                   <li><strong>Form 2 students</strong> automatically advance to <strong>Form 3</strong> (`{nextAcademicYearInput}`).</li>
                   <li><strong>Form 3 students</strong> complete senior high school: moved to <strong>Archived Alumni Registry</strong> tagged with <strong>Year Completed</strong> and issued a permanent Alumni Transcript badge.</li>
-                  <li>All changes synchronize in real time to Supabase Primary Cloud & Firebase Secondary Backup.</li>
+                  <li>All changes synchronize in real time to Google Cloud Storage &amp; Firebase Cloud Firestore.</li>
                 </ul>
               </div>
             </div>
@@ -3890,15 +3695,6 @@ export const DeveloperPortal: React.FC = () => {
                           </td>
                           <td className="p-3 text-right">
                             <div className="inline-flex items-center gap-1.5">
-                              <button
-                                onClick={() => {
-                                  setActiveResultStudentId(st.id);
-                                  setActiveTab('results');
-                                }}
-                                className="px-2.5 py-1 bg-[#14532d] text-white hover:bg-[#0b331c] rounded transition-colors text-[11px] font-bold cursor-pointer"
-                              >
-                                View Transcript
-                              </button>
                               <button
                                 onClick={async () => {
                                   if (window.confirm(`Un-archive record for ${st.studentName} and move back to active student roster?`)) {

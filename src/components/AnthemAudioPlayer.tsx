@@ -26,36 +26,57 @@ export const AnthemAudioPlayer: React.FC = () => {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Use developer uploaded audio if present, otherwise default to static fanfare
+  const OFFICIAL_ANTHEM_URL = '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3';
+  const OFFICIAL_ANTHEM_FILENAME = 'Ghanata_Senior_High_School_Anthem_53734867.mp3';
+
+  // Use developer uploaded audio if present, otherwise default to installed official anthem MP3
   const customAudioUrl = schoolInfo.anthem?.audioUrl;
-  const audioFileName = schoolInfo.anthem?.audioFileName || 'Ghanata_Senior_High_School_Anthem.wav';
+  const audioFileName = schoolInfo.anthem?.audioFileName || OFFICIAL_ANTHEM_FILENAME;
 
   const [audioSrc, setAudioSrc] = useState<string>(
     customAudioUrl && customAudioUrl !== 'stored_in_google_cloud'
       ? customAudioUrl
-      : '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav'
+      : OFFICIAL_ANTHEM_URL
   );
 
   const isCustomAudio = Boolean(
-    (customAudioUrl && customAudioUrl !== '' && customAudioUrl !== '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav') ||
-    (audioSrc && !audioSrc.startsWith('/audio/') && !audioSrc.startsWith('/Ghanata'))
+    (customAudioUrl &&
+      customAudioUrl !== '' &&
+      customAudioUrl !== OFFICIAL_ANTHEM_URL &&
+      customAudioUrl !== '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav' &&
+      customAudioUrl !== '/Ghanata Senior High School Anthem.mp3') ||
+    (audioSrc &&
+      audioSrc !== OFFICIAL_ANTHEM_URL &&
+      !audioSrc.startsWith('/audio/') &&
+      !audioSrc.startsWith('/Ghanata') &&
+      !audioSrc.startsWith('/assets/'))
   );
 
   useEffect(() => {
     let isMounted = true;
     const resolveAudioSrc = async () => {
-      if (customAudioUrl && customAudioUrl.length > 50 && customAudioUrl !== 'stored_in_google_cloud') {
+      if (
+        customAudioUrl &&
+        customAudioUrl !== 'stored_in_google_cloud' &&
+        (customAudioUrl.startsWith('data:') ||
+          customAudioUrl.startsWith('http') ||
+          customAudioUrl.startsWith('/assets/'))
+      ) {
         if (isMounted) {
           setAudioSrc(customAudioUrl);
           if (audioRef.current) audioRef.current.load();
         }
         return;
       }
-      
+
       try {
         const { getPersistentMedia } = await import('../utils/mediaStorage');
         const cached = await getPersistentMedia('anthem_audio');
-        if (cached && cached.length > 50 && cached !== 'stored_in_google_cloud') {
+        if (
+          cached &&
+          cached !== 'stored_in_google_cloud' &&
+          (cached.startsWith('data:') || cached.startsWith('http'))
+        ) {
           if (isMounted) {
             setAudioSrc(cached);
             if (audioRef.current) audioRef.current.load();
@@ -83,7 +104,7 @@ export const AnthemAudioPlayer: React.FC = () => {
       }
 
       if (isMounted) {
-        setAudioSrc('/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav');
+        setAudioSrc(OFFICIAL_ANTHEM_URL);
         if (audioRef.current) audioRef.current.load();
       }
     };
@@ -171,7 +192,7 @@ export const AnthemAudioPlayer: React.FC = () => {
     if (audioSrc && audioSrc !== '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav') {
       const a = document.createElement('a');
       a.href = audioSrc;
-      a.download = audioFileName || 'Ghanata_Senior_High_School_Anthem.wav';
+      a.download = audioFileName || OFFICIAL_ANTHEM_FILENAME;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => document.body.removeChild(a), 500);
@@ -222,16 +243,16 @@ export const AnthemAudioPlayer: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-300 border border-yellow-400/40">
-                {isCustomAudio ? 'School Recording Active' : 'Ceremonial Fanfare'}
+                {isCustomAudio ? 'School Recording Active' : 'Official Anthem Active'}
               </span>
               <span className="text-[11px] text-stone-400">
-                {isCustomAudio ? 'Developer Uploaded Track' : '44.1 kHz · Brass & Chimes'}
+                {isCustomAudio ? 'Developer Uploaded Track' : 'MP3 · Official School Choir'}
               </span>
             </div>
             <h4 className="text-base sm:text-lg font-bold text-white font-heading truncate max-w-md">
               {isCustomAudio 
                 ? (schoolInfo.anthem.audioFileName || 'Ghanata Anthem Recording') 
-                : 'Ceremonial Fanfare & Anthem Prelude'}
+                : 'Official Ghanata School Anthem'}
             </h4>
           </div>
         </div>
@@ -335,7 +356,7 @@ export const AnthemAudioPlayer: React.FC = () => {
               {isPlaying ? 'Now Playing' : 'Ready to Play'}
             </span>
             <span className="block text-[11px] text-stone-400">
-              {isCustomAudio ? 'School audio recording' : 'Ceremonial brass, bells & cadence'}
+              {isCustomAudio ? 'School audio recording' : 'Official Ghanata Senior High School Anthem'}
             </span>
           </div>
         </div>
@@ -388,18 +409,18 @@ export const AnthemAudioPlayer: React.FC = () => {
               onClick={handleDownload}
               className="hover:text-yellow-300 underline underline-offset-2 cursor-pointer"
             >
-              <span>{isCustomAudio ? 'Audio File' : 'WAV'}</span>
+              <span>{isCustomAudio ? 'Audio File' : 'MP3'}</span>
             </button>
             {!isCustomAudio && (
               <>
                 <span>·</span>
-                <a 
-                  href="/Ghanata Senior High School Anthem.mp3" 
-                  download="Ghanata Senior High School Anthem.mp3"
-                  className="hover:text-yellow-300 underline underline-offset-2 flex items-center gap-1"
+                <button
+                  type="button"
+                  onClick={() => triggerFanfareDownload('Ghanata_Senior_High_School_Anthem_Fanfare.wav')}
+                  className="hover:text-yellow-300 underline underline-offset-2 cursor-pointer"
                 >
-                  <span>MP3</span>
-                </a>
+                  <span>Fanfare WAV</span>
+                </button>
               </>
             )}
           </div>

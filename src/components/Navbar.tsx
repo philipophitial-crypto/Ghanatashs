@@ -6,7 +6,6 @@ import {
   Menu, 
   X, 
   GraduationCap, 
-  FileText, 
   BookOpen, 
   Users, 
   Phone, 
@@ -194,15 +193,13 @@ export const Navbar: React.FC = () => {
         </button>
 
         <button
-          onClick={() => handleNavClick('results')}
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-[10px] font-bold transition-colors cursor-pointer relative ${
-            activeTab === 'results' ? 'text-[#14532d]' : 'text-stone-600 hover:text-stone-900'
+          onClick={() => handleNavClick('history')}
+          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer relative ${
+            activeTab === 'history' ? 'text-[#14532d]' : 'text-stone-500 hover:text-stone-900'
           }`}
         >
-          <div className="relative">
-            <FileText className={`w-5 h-5 mb-0.5 ${activeTab === 'results' ? 'text-[#14532d] stroke-[2.5]' : 'text-stone-600'}`} />
-          </div>
-          <span>Results</span>
+          <BookOpen className={`w-5 h-5 mb-0.5 ${activeTab === 'history' ? 'text-[#14532d] stroke-[2.5]' : 'text-stone-500'}`} />
+          <span>History</span>
         </button>
 
         <button

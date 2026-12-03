@@ -17,14 +17,6 @@ import {
   COURSE_CONFIGS 
 } from '../data/defaultData';
 import { saveSchoolDataToFirebase, loadSchoolDataFromFirebase, subscribeToSchoolData, getIsQuotaExhausted } from '../services/firebaseClient';
-import { 
-  saveSchoolDataToSupabase, 
-  loadSchoolDataFromSupabase, 
-  subscribeToSchoolDataSupabase, 
-  getSupabaseConfig,
-  deleteStudentFromSupabase,
-  saveSingleStudentToSupabase
-} from '../services/supabaseClient';
 import { calculateClassPositions, formatFullClass } from '../utils/studentUtils';
 import { getPersistentMedia, setPersistentMedia } from '../utils/mediaStorage';
 
@@ -132,6 +124,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const parsed = JSON.parse(saved);
         if (!parsed.anthem || !parsed.anthem.stanzas || !parsed.anthem.stanzas[0]?.includes("God's grace abide")) {
           parsed.anthem = DEFAULT_SCHOOL_INFO.anthem;
+        } else if (
+          !parsed.anthem.audioUrl ||
+          parsed.anthem.audioUrl === '/Ghanata Senior High School Anthem.mp3' ||
+          parsed.anthem.audioUrl === '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav'
+        ) {
+          parsed.anthem = {
+            ...parsed.anthem,
+            audioUrl: DEFAULT_SCHOOL_INFO.anthem.audioUrl,
+            audioFileName: DEFAULT_SCHOOL_INFO.anthem.audioFileName
+          };
         }
         const sanitized = sanitizeSchoolInfo(parsed) as SchoolInfo;
         return { ...DEFAULT_SCHOOL_INFO, ...sanitized };
@@ -156,7 +158,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const saved = localStorage.getItem(STORAGE_KEYS.FOUNDER);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (!parsed.imageUrl || parsed.imageUrl.includes('unsplash.com')) {
+        if (
+          !parsed.imageUrl ||
+          parsed.imageUrl.includes('unsplash.com') ||
+          parsed.imageUrl === 'stored_in_google_cloud' ||
+          parsed.imageUrl === '/founder.jpg'
+        ) {
           parsed.imageUrl = DEFAULT_FOUNDER.imageUrl;
         }
         return { ...DEFAULT_FOUNDER, ...parsed };
@@ -242,175 +249,62 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     });
     getPersistentMedia('founder_portrait').then(img => {
-      if (img) setFounder(prev => ({ ...prev, imageUrl: img }));
+      if (img && img !== 'stored_in_google_cloud' && img !== '/founder.jpg' && !img.includes('unsplash.com')) {
+        setFounder(prev => ({ ...prev, imageUrl: img }));
+      }
     });
     getPersistentMedia('headteacher_photo').then(img => {
       if (img) setHeadTeacher(prev => ({ ...prev, imageUrl: img }));
     });
   }, []);
 
-  // Load from Supabase (Primary Storage) on mount, falling back to Firebase / local
+  // Load from Google Cloud Storage & Firebase on mount
   useEffect(() => {
-    loadSchoolDataFromSupabase().then(supabaseData => {
-      if (supabaseData) {
-        if (supabaseData.schoolInfo) {
-          const incomingAnthem = supabaseData.schoolInfo.anthem;
-          const isCloudPlaceholder = incomingAnthem?.audioUrl === 'stored_in_google_cloud';
-          
-          if (isCloudPlaceholder) {
-            getPersistentMedia('anthem_audio').then(cachedAudio => {
-              setSchoolInfo((prev: SchoolInfo) => ({
-                ...prev,
-                ...sanitizeSchoolInfo(supabaseData.schoolInfo),
-                anthem: {
-                  ...(prev.anthem || DEFAULT_SCHOOL_INFO.anthem),
-                  ...(incomingAnthem || {}),
-                  audioUrl: cachedAudio || prev.anthem?.audioUrl || '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav'
-                }
-              }));
-            });
-          } else {
-            const logoUrl = supabaseData.schoolInfo.logoUrl;
-            if (logoUrl && logoUrl !== 'stored_in_google_cloud') {
-              setPersistentMedia('school_logo', logoUrl);
-            } else if (logoUrl === 'stored_in_google_cloud') {
-              getPersistentMedia('school_logo').then(cachedLogo => {
-                if (cachedLogo) {
-                  setSchoolInfo((prev: SchoolInfo) => ({ ...prev, logoUrl: cachedLogo }));
-                }
-              });
-            }
-            if (supabaseData.schoolInfo.anthem?.audioUrl && supabaseData.schoolInfo.anthem.audioUrl !== 'stored_in_google_cloud') {
-              setPersistentMedia('anthem_audio', supabaseData.schoolInfo.anthem.audioUrl);
-              if (supabaseData.schoolInfo.anthem.audioFileName) setPersistentMedia('anthem_filename', supabaseData.schoolInfo.anthem.audioFileName);
-            }
-          }
-        }
-        if (supabaseData.founder) {
-          const founderImg = supabaseData.founder.imageUrl;
-          if (founderImg && founderImg !== 'stored_in_google_cloud') {
-            setFounder((prev: FounderProfile) => ({ ...prev, ...supabaseData.founder }));
-            setPersistentMedia('founder_portrait', founderImg);
-          } else {
-            getPersistentMedia('founder_portrait').then(cached => {
-              setFounder((prev: FounderProfile) => ({
-                ...prev,
-                ...supabaseData.founder,
-                imageUrl: (cached && cached !== 'stored_in_google_cloud') ? cached : (prev.imageUrl || DEFAULT_FOUNDER.imageUrl)
-              }));
-            });
-          }
-        }
-        if (supabaseData.headTeacher) {
-          const htImg = supabaseData.headTeacher.imageUrl;
-          if (htImg && htImg !== 'stored_in_google_cloud') {
-            setHeadTeacher((prev: HeadTeacherProfile) => sanitizeHeadTeacher({ ...prev, ...supabaseData.headTeacher }));
-            setPersistentMedia('headteacher_photo', htImg);
-          } else {
-            getPersistentMedia('headteacher_photo').then(cached => {
-              setHeadTeacher((prev: HeadTeacherProfile) => sanitizeHeadTeacher({
-                ...prev,
-                ...supabaseData.headTeacher,
-                imageUrl: (cached && cached !== 'stored_in_google_cloud') ? cached : (prev.imageUrl || DEFAULT_HEADTEACHER.imageUrl)
-              }));
-            });
-          }
-        }
-        if (supabaseData.students && supabaseData.students.length > 0) setStudents(calculateClassPositions(supabaseData.students));
-        if (supabaseData.ptaNotices !== undefined && Array.isArray(supabaseData.ptaNotices)) setPtaNotices(supabaseData.ptaNotices);
-        if (supabaseData.courseConfigs && Object.keys(supabaseData.courseConfigs).length > 0) setCourseConfigs(supabaseData.courseConfigs);
-        setFirebaseSyncStatus('Connected to Supabase Primary Storage (philipophitial1@gmail.com)');
-        return;
-      }
-
-      // If Supabase has no data yet, load from secondary Firebase cloud storage (if quota healthy)
-      if (!getIsQuotaExhausted()) {
-        loadSchoolDataFromFirebase().then(remoteData => {
-          if (remoteData) {
-            if (remoteData.schoolInfo) {
-              const sanitizedRemote = sanitizeSchoolInfo(remoteData.schoolInfo);
-              setSchoolInfo((prev: SchoolInfo) => ({
-                ...prev,
-                ...sanitizedRemote,
-                anthem: {
-                  ...(prev.anthem || DEFAULT_SCHOOL_INFO.anthem),
-                  ...(sanitizedRemote?.anthem || {}),
-                  stanzas: (sanitizedRemote?.anthem?.stanzas && sanitizedRemote.anthem.stanzas.length > 0)
-                    ? sanitizedRemote.anthem.stanzas
-                    : (prev.anthem?.stanzas || DEFAULT_SCHOOL_INFO.anthem.stanzas),
-                  title: sanitizedRemote?.anthem?.title || prev.anthem?.title || DEFAULT_SCHOOL_INFO.anthem.title
-                }
-              }));
-              if (remoteData.schoolInfo.logoUrl) setPersistentMedia('school_logo', remoteData.schoolInfo.logoUrl);
-              if (remoteData.schoolInfo.anthem?.audioUrl && remoteData.schoolInfo.anthem.audioUrl !== 'stored_in_google_cloud') {
-                setPersistentMedia('anthem_audio', remoteData.schoolInfo.anthem.audioUrl);
-                if (remoteData.schoolInfo.anthem.audioFileName) setPersistentMedia('anthem_filename', remoteData.schoolInfo.anthem.audioFileName);
-              }
-            }
-            if (remoteData.founder) {
-              setFounder((prev: FounderProfile) => ({ ...prev, ...remoteData.founder }));
-              if (remoteData.founder.imageUrl) setPersistentMedia('founder_portrait', remoteData.founder.imageUrl);
-            }
-            if (remoteData.headTeacher) {
-              setHeadTeacher((prev: HeadTeacherProfile) => sanitizeHeadTeacher({ ...prev, ...remoteData.headTeacher }));
-              if (remoteData.headTeacher.imageUrl) setPersistentMedia('headteacher_photo', remoteData.headTeacher.imageUrl);
-            }
-            if (remoteData.students && remoteData.students.length > 0) setStudents(calculateClassPositions(remoteData.students));
-            if (remoteData.ptaNotices !== undefined && Array.isArray(remoteData.ptaNotices)) setPtaNotices(remoteData.ptaNotices);
-            if (remoteData.courseConfigs && Object.keys(remoteData.courseConfigs).length > 0) setCourseConfigs(remoteData.courseConfigs);
-            setFirebaseSyncStatus('Synced with Cloud Storage (philipophitial1@gmail.com)');
-          }
-        }).catch(err => {
-          console.warn('Firebase initial load note:', err);
-        });
-      }
-    }).catch(err => {
-      console.warn('Supabase initial load note:', err);
-    });
-
-    // Real-time Supabase subscription
-    const unsubSupabase = subscribeToSchoolDataSupabase(remoteData => {
+    loadSchoolDataFromFirebase().then(remoteData => {
       if (remoteData) {
-        isRemoteUpdate.current = true;
-        setTimeout(() => { isRemoteUpdate.current = false; }, 400);
         if (remoteData.schoolInfo) {
-          setSchoolInfo((prev: SchoolInfo) => {
-            const sanitized = sanitizeSchoolInfo(remoteData.schoolInfo);
-            const incomingAnthem = remoteData.schoolInfo.anthem;
-            const isPlaceholder = incomingAnthem?.audioUrl === 'stored_in_google_cloud';
-
-            const mergedAnthem = incomingAnthem
-              ? {
-                  ...(prev.anthem || DEFAULT_SCHOOL_INFO.anthem),
-                  ...incomingAnthem,
-                  audioUrl: isPlaceholder ? prev.anthem?.audioUrl : (incomingAnthem.audioUrl || prev.anthem?.audioUrl),
-                  stanzas: (incomingAnthem.stanzas && incomingAnthem.stanzas.length > 0)
-                    ? incomingAnthem.stanzas
-                    : (prev.anthem?.stanzas || DEFAULT_SCHOOL_INFO.anthem.stanzas),
-                  title: incomingAnthem.title || prev.anthem?.title || DEFAULT_SCHOOL_INFO.anthem.title
-                }
-              : prev.anthem;
-
-            if (incomingAnthem?.audioUrl && incomingAnthem.audioUrl !== 'stored_in_google_cloud') {
-              setPersistentMedia('anthem_audio', incomingAnthem.audioUrl);
-              if (incomingAnthem.audioFileName) {
-                setPersistentMedia('anthem_filename', incomingAnthem.audioFileName);
-              }
+          const sanitizedRemote = sanitizeSchoolInfo(remoteData.schoolInfo);
+          setSchoolInfo((prev: SchoolInfo) => ({
+            ...prev,
+            ...sanitizedRemote,
+            anthem: {
+              ...(prev.anthem || DEFAULT_SCHOOL_INFO.anthem),
+              ...(sanitizedRemote?.anthem || {}),
+              audioUrl:
+                sanitizedRemote?.anthem?.audioUrl &&
+                sanitizedRemote.anthem.audioUrl !== '/Ghanata Senior High School Anthem.mp3' &&
+                sanitizedRemote.anthem.audioUrl !== '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav'
+                  ? sanitizedRemote.anthem.audioUrl
+                  : (prev.anthem?.audioUrl || DEFAULT_SCHOOL_INFO.anthem.audioUrl),
+              audioFileName:
+                sanitizedRemote?.anthem?.audioFileName ||
+                prev.anthem?.audioFileName ||
+                DEFAULT_SCHOOL_INFO.anthem.audioFileName,
+              stanzas: (sanitizedRemote?.anthem?.stanzas && sanitizedRemote.anthem.stanzas.length > 0)
+                ? sanitizedRemote.anthem.stanzas
+                : (prev.anthem?.stanzas || DEFAULT_SCHOOL_INFO.anthem.stanzas),
+              title: sanitizedRemote?.anthem?.title || prev.anthem?.title || DEFAULT_SCHOOL_INFO.anthem.title
             }
-            if (remoteData.schoolInfo.logoUrl) {
-              setPersistentMedia('school_logo', remoteData.schoolInfo.logoUrl);
-            }
-
-            return {
-              ...prev,
-              ...sanitized,
-              ...(mergedAnthem ? { anthem: mergedAnthem } : {})
-            };
-          });
+          }));
+          if (remoteData.schoolInfo.logoUrl) setPersistentMedia('school_logo', remoteData.schoolInfo.logoUrl);
+          if (remoteData.schoolInfo.anthem?.audioUrl && remoteData.schoolInfo.anthem.audioUrl !== 'stored_in_google_cloud') {
+            setPersistentMedia('anthem_audio', remoteData.schoolInfo.anthem.audioUrl);
+            if (remoteData.schoolInfo.anthem.audioFileName) setPersistentMedia('anthem_filename', remoteData.schoolInfo.anthem.audioFileName);
+          }
         }
         if (remoteData.founder) {
-          setFounder((prev: FounderProfile) => ({ ...prev, ...remoteData.founder }));
-          if (remoteData.founder.imageUrl) setPersistentMedia('founder_portrait', remoteData.founder.imageUrl);
+          const remoteImg = remoteData.founder.imageUrl;
+          const hasValidRemoteImg =
+            !!remoteImg &&
+            remoteImg !== 'stored_in_google_cloud' &&
+            remoteImg !== '/founder.jpg' &&
+            !remoteImg.includes('unsplash.com');
+          setFounder((prev: FounderProfile) => ({
+            ...prev,
+            ...remoteData.founder,
+            imageUrl: hasValidRemoteImg ? remoteImg : (prev.imageUrl || DEFAULT_FOUNDER.imageUrl)
+          }));
+          if (hasValidRemoteImg) setPersistentMedia('founder_portrait', remoteImg);
         }
         if (remoteData.headTeacher) {
           setHeadTeacher((prev: HeadTeacherProfile) => sanitizeHeadTeacher({ ...prev, ...remoteData.headTeacher }));
@@ -419,12 +313,14 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (remoteData.students && remoteData.students.length > 0) setStudents(calculateClassPositions(remoteData.students));
         if (remoteData.ptaNotices !== undefined && Array.isArray(remoteData.ptaNotices)) setPtaNotices(remoteData.ptaNotices);
         if (remoteData.courseConfigs && Object.keys(remoteData.courseConfigs).length > 0) setCourseConfigs(remoteData.courseConfigs);
-        setFirebaseSyncStatus('Live synced via Supabase Primary Storage');
+        setFirebaseSyncStatus('Connected to Google Cloud Storage & Firebase (philipophitial1@gmail.com)');
       }
+    }).catch(err => {
+      console.warn('Firebase initial load note:', err);
     });
 
-    // Real-time Firebase subscription (Active when Firestore quota is healthy)
-    const unsubFirebase = !getIsQuotaExhausted() ? subscribeToSchoolData(remoteData => {
+    // Real-time Google Cloud Storage & Firebase subscription
+    const unsubFirebase = subscribeToSchoolData(remoteData => {
       if (remoteData) {
         isRemoteUpdate.current = true;
         setTimeout(() => { isRemoteUpdate.current = false; }, 400);
@@ -435,6 +331,16 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               ? {
                   ...(prev.anthem || DEFAULT_SCHOOL_INFO.anthem),
                   ...remoteData.schoolInfo.anthem,
+                  audioUrl:
+                    remoteData.schoolInfo.anthem.audioUrl &&
+                    remoteData.schoolInfo.anthem.audioUrl !== '/Ghanata Senior High School Anthem.mp3' &&
+                    remoteData.schoolInfo.anthem.audioUrl !== '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav'
+                      ? remoteData.schoolInfo.anthem.audioUrl
+                      : (prev.anthem?.audioUrl || DEFAULT_SCHOOL_INFO.anthem.audioUrl),
+                  audioFileName:
+                    remoteData.schoolInfo.anthem.audioFileName ||
+                    prev.anthem?.audioFileName ||
+                    DEFAULT_SCHOOL_INFO.anthem.audioFileName,
                   stanzas: (remoteData.schoolInfo.anthem.stanzas && remoteData.schoolInfo.anthem.stanzas.length > 0)
                     ? remoteData.schoolInfo.anthem.stanzas
                     : (prev.anthem?.stanzas || DEFAULT_SCHOOL_INFO.anthem.stanzas),
@@ -460,8 +366,18 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           });
         }
         if (remoteData.founder) {
-          setFounder((prev: FounderProfile) => ({ ...prev, ...remoteData.founder }));
-          if (remoteData.founder.imageUrl) setPersistentMedia('founder_portrait', remoteData.founder.imageUrl);
+          const remoteImg = remoteData.founder.imageUrl;
+          const hasValidRemoteImg =
+            !!remoteImg &&
+            remoteImg !== 'stored_in_google_cloud' &&
+            remoteImg !== '/founder.jpg' &&
+            !remoteImg.includes('unsplash.com');
+          setFounder((prev: FounderProfile) => ({
+            ...prev,
+            ...remoteData.founder,
+            imageUrl: hasValidRemoteImg ? remoteImg : (prev.imageUrl || DEFAULT_FOUNDER.imageUrl)
+          }));
+          if (hasValidRemoteImg) setPersistentMedia('founder_portrait', remoteImg);
         }
         if (remoteData.headTeacher) {
           setHeadTeacher((prev: HeadTeacherProfile) => sanitizeHeadTeacher({ ...prev, ...remoteData.headTeacher }));
@@ -470,11 +386,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (remoteData.students && remoteData.students.length > 0) setStudents(calculateClassPositions(remoteData.students));
         if (remoteData.ptaNotices !== undefined && Array.isArray(remoteData.ptaNotices)) setPtaNotices(remoteData.ptaNotices);
         if (remoteData.courseConfigs && Object.keys(remoteData.courseConfigs).length > 0) setCourseConfigs(remoteData.courseConfigs);
+        setFirebaseSyncStatus('Live synced via Google Cloud Storage & Firebase');
       }
-    }) : () => {};
+    });
 
     return () => {
-      unsubSupabase();
       unsubFirebase();
     };
   }, []);
@@ -551,7 +467,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [courseConfigs]);
 
-  // Direct sync to Cloud Storage with immediate feedback
+  // Direct sync to Google Cloud Storage & Firebase with immediate feedback
   const syncToFirebaseAccount = async (override?: {
     schoolInfo?: Partial<SchoolInfo>;
     founder?: Partial<FounderProfile>;
@@ -567,10 +483,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const mergedPtaNotices = override?.ptaNotices || ptaNotices;
     const mergedCourseConfigs = override?.courseConfigs || courseConfigs;
 
-    // 1. Primary Save to Supabase Cloud Database (fast and persistent)
-    let successSupabase = false;
+    let success = false;
     try {
-      successSupabase = await saveSchoolDataToSupabase({
+      success = await saveSchoolDataToFirebase({
         schoolInfo: mergedSchoolInfo,
         founder: mergedFounder,
         headTeacher: mergedHeadTeacher,
@@ -581,33 +496,11 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         courseConfigs: mergedCourseConfigs
       });
     } catch (e) {
-      console.warn('Supabase save note:', e);
+      console.warn('Firebase Cloud Storage save note:', e);
     }
 
-    // 2. Secondary backup to Firebase (only if quota is not exhausted)
-    let successFirebase = false;
-    if (!getIsQuotaExhausted()) {
-      try {
-        successFirebase = await saveSchoolDataToFirebase({
-          schoolInfo: mergedSchoolInfo,
-          founder: mergedFounder,
-          headTeacher: mergedHeadTeacher,
-          contactInfo: { campusAddress: mergedSchoolInfo.campusAddress, officeHours: mergedSchoolInfo.officeHours, gpsCoordinates: mergedSchoolInfo.gpsCoordinates },
-          students: mergedStudents,
-          fanfare: mergedSchoolInfo.anthem,
-          ptaNotices: mergedPtaNotices,
-          courseConfigs: mergedCourseConfigs
-        });
-      } catch (e) {
-        console.warn('Firebase save note:', e);
-      }
-    }
-
-    if (successSupabase) {
-      setFirebaseSyncStatus('All records saved to Supabase Primary Cloud Database (philipophitial1@gmail.com)');
-      return true;
-    } else if (successFirebase) {
-      setFirebaseSyncStatus('Saved to Cloud Database (philipophitial1@gmail.com)');
+    if (success) {
+      setFirebaseSyncStatus('All records saved to Google Cloud Storage & Firebase (philipophitial1@gmail.com)');
       return true;
     } else {
       setFirebaseSyncStatus('All records safely saved in persistent local storage');
@@ -655,8 +548,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setStudents(prev => {
       const uncalculated = [student, ...prev.filter(s => s.id !== student.id)];
       const next = calculateClassPositions(uncalculated);
-      const updatedStudent = next.find(s => s.id === student.id) || student;
-      saveSingleStudentToSupabase(updatedStudent);
       setTimeout(() => {
         syncToFirebaseAccount({ students: next });
       }, 0);
@@ -668,10 +559,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setStudents(prev => {
       const uncalculated = prev.map(s => s.id === id ? { ...s, ...updated } : s);
       const next = calculateClassPositions(uncalculated);
-      const updatedStudent = next.find(s => s.id === id);
-      if (updatedStudent) {
-        saveSingleStudentToSupabase(updatedStudent);
-      }
       setTimeout(() => {
         syncToFirebaseAccount({ students: next });
       }, 0);
@@ -680,7 +567,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const deleteStudentResult = (id: string) => {
-    deleteStudentFromSupabase(id);
     setStudents(prev => {
       const filtered = prev.filter(s => s.id !== id);
       const next = calculateClassPositions(filtered);

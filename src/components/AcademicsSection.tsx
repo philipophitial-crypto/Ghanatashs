@@ -301,12 +301,12 @@ export const AcademicsSection: React.FC = () => {
                 <motion.a
                   whileHover={{ y: -2, scale: 1.03 }}
                   whileTap={{ scale: 0.96 }}
-                  href={schoolInfo.anthem?.audioUrl || "/Ghanata Senior High School Anthem.mp3"}
-                  download={schoolInfo.anthem?.audioFileName || "Ghanata Senior High School Anthem.mp3"}
+                  href={(schoolInfo.anthem?.audioUrl && schoolInfo.anthem.audioUrl !== 'stored_in_google_cloud') ? schoolInfo.anthem.audioUrl : "/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3"}
+                  download={schoolInfo.anthem?.audioFileName || "Ghanata_Senior_High_School_Anthem_53734867.mp3"}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-yellow-300 border border-yellow-400/30 font-heading text-xs font-semibold transition-all cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>{schoolInfo.anthem?.audioFileName ? `Download Audio (${schoolInfo.anthem.audioFileName.slice(-3).toUpperCase()})` : 'Download Fanfare (.mp3)'}</span>
+                  <span>{schoolInfo.anthem?.audioFileName ? `Download Official Anthem (${schoolInfo.anthem.audioFileName.slice(-3).toUpperCase()})` : 'Download Official Anthem (MP3)'}</span>
                 </motion.a>
 
                 <motion.button
