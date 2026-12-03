@@ -178,9 +178,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             ...DEFAULT_SCHOOL_INFO.hero!,
             ...(sanitized.hero || {}),
             stat1Value: '90+',
-            ...(sanitized.hero?.clearVersion === 2
+            ...(sanitized.hero?.clearVersion === 3
               ? {}
-              : { overlayBlur: 'none' as const, overlayOpacity: 'light' as const, clearVersion: 2 }),
+              : { overlayBlur: 'sm' as const, overlayOpacity: 'light' as const, clearVersion: 3 }),
             backgroundImageUrl:
               sanitized.hero?.backgroundImageUrl && sanitized.hero.backgroundImageUrl !== 'stored_in_google_cloud'
                 ? sanitized.hero.backgroundImageUrl
@@ -336,12 +336,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               ...DEFAULT_SCHOOL_INFO.hero!,
               ...(prev.hero || {}),
               ...(sanitizedRemote?.hero || {}),
-              ...(sanitizedRemote?.hero?.clearVersion === 2
+              ...(sanitizedRemote?.hero?.clearVersion === 3
                 ? {}
                 : {
-                    overlayBlur: prev.hero?.overlayBlur || 'none',
+                    overlayBlur: prev.hero?.overlayBlur || 'sm',
                     overlayOpacity: prev.hero?.overlayOpacity || 'light',
-                    clearVersion: 2
+                    clearVersion: 3
                   }),
               backgroundImageUrl: hasValidHeroBg
                 ? remoteHeroBg!
@@ -452,12 +452,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   ...(prev.hero || {}),
                   ...remoteData.schoolInfo.hero,
                   stat1Value: '90+',
-                  ...(remoteData.schoolInfo.hero?.clearVersion === 2
+                  ...(remoteData.schoolInfo.hero?.clearVersion === 3
                     ? {}
                     : {
-                        overlayBlur: prev.hero?.overlayBlur || 'none',
+                        overlayBlur: prev.hero?.overlayBlur || 'sm',
                         overlayOpacity: prev.hero?.overlayOpacity || 'light',
-                        clearVersion: 2
+                        clearVersion: 3
                       }),
                   backgroundImageUrl: hasValidHeroBg
                     ? remoteHeroBg!

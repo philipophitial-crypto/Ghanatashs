@@ -251,15 +251,15 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
     headlineLine1: 'GHANATA',
     headlineLine2: 'SENIOR HIGH SCHOOL',
     introText: 'Founded in 1936 by Rev. Emmanuel Osabutey-Aguedze, Ghanata Senior High School has nurtured generations of illustrious leaders, scholars, and professionals across Ghana and the globe beneath the Shai Hills of Dodowa.',
-    stat1Value: '88+',
+    stat1Value: '90+',
     stat1Label: 'Years of Academic Excellence',
     stat2Value: '3,200+',
     stat2Label: 'Enrolled Students',
     stat3Value: '6',
     stat3Label: 'Academic Programs',
-    overlayBlur: 'none',
+    overlayBlur: 'sm',
     overlayOpacity: 'light',
-    clearVersion: 2
+    clearVersion: 3
   },
   timelineMilestones: [
     {
