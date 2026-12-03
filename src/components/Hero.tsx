@@ -62,7 +62,7 @@ export const Hero: React.FC = () => {
       <img
         src={heroBgUrl}
         alt={`${schoolInfo.name} Campus`}
-        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none blur-[2.5px] scale-105"
+        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none blur-[8px] scale-110"
       />
       {(overlayOpacityClass || overlayBlurClass) && (
         <div className={`absolute inset-0 ${overlayOpacityClass} ${overlayBlurClass} pointer-events-none`} />
