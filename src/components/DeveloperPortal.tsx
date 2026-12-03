@@ -559,7 +559,7 @@ export const DeveloperPortal: React.FC = () => {
 
   // Hero Banner handlers
   const handleHeroChange = (field: keyof HeroConfig, val: unknown) => {
-    const updated = { ...heroForm, [field]: val };
+    const updated = { ...heroForm, [field]: val, clearVersion: 2 };
     setHeroForm(updated);
     registerChange('hero', `Hero field '${String(field)}' modified`);
     if (realTimeSync) {
@@ -573,7 +573,7 @@ export const DeveloperPortal: React.FC = () => {
     try {
       showToast('Optimizing and saving homepage background image...');
       const compressed = await compressImage(file, 1400, 0.85);
-      const updatedHero = { ...heroForm, backgroundImageUrl: compressed };
+      const updatedHero = { ...heroForm, backgroundImageUrl: compressed, clearVersion: 2 };
       setHeroForm(updatedHero);
       updateSchoolInfo({ hero: updatedHero });
       registerChange('hero', 'New homepage background image uploaded');
@@ -589,12 +589,14 @@ export const DeveloperPortal: React.FC = () => {
 
   const handleSaveHero = async (e: React.FormEvent) => {
     e.preventDefault();
-    const updatedSchoolInfo = { ...schoolInfo, hero: heroForm };
-    updateSchoolInfo({ hero: heroForm });
+    const updatedHero = { ...heroForm, clearVersion: 2 };
+    const updatedSchoolInfo = { ...schoolInfo, hero: updatedHero };
+    setHeroForm(updatedHero);
+    updateSchoolInfo({ hero: updatedHero });
     registerChange('hero', 'Homepage hero banner saved live');
-    if (heroForm.backgroundImageUrl) {
-      await setPersistentMedia('hero_bg', heroForm.backgroundImageUrl);
-      await saveHeroBackgroundToFirestore(heroForm.backgroundImageUrl);
+    if (updatedHero.backgroundImageUrl) {
+      await setPersistentMedia('hero_bg', updatedHero.backgroundImageUrl);
+      await saveHeroBackgroundToFirestore(updatedHero.backgroundImageUrl);
     }
     await syncToFirebaseAccount({ schoolInfo: updatedSchoolInfo });
     showToast('Homepage background, overlay clarity, headlines, and stats saved live!');
@@ -1641,15 +1643,15 @@ export const DeveloperPortal: React.FC = () => {
                         className={`absolute inset-0 ${
                           heroForm.overlayBlur === 'md'
                             ? 'backdrop-blur-md'
-                            : heroForm.overlayBlur === 'none'
-                            ? ''
-                            : 'backdrop-blur-sm'
+                            : heroForm.overlayBlur === 'sm'
+                            ? 'backdrop-blur-sm'
+                            : ''
                         } ${
                           heroForm.overlayOpacity === 'dark'
-                            ? 'bg-stone-950/75'
-                            : heroForm.overlayOpacity === 'light'
-                            ? 'bg-stone-950/40'
-                            : 'bg-stone-950/55'
+                            ? 'bg-[#072313]/85'
+                            : heroForm.overlayOpacity === 'medium'
+                            ? 'bg-[#072313]/65'
+                            : 'bg-[#072313]/40'
                         } flex flex-col justify-end p-4 text-white`}
                       >
                         <span className="text-[10px] font-bold text-yellow-300 uppercase">{heroForm.badgeCategory}</span>
@@ -1705,12 +1707,12 @@ export const DeveloperPortal: React.FC = () => {
                           <span>Background Blur Effect</span>
                         </label>
                         <select
-                          value={heroForm.overlayBlur || 'sm'}
+                          value={heroForm.overlayBlur || 'none'}
                           onChange={(e) => handleHeroChange('overlayBlur', e.target.value as HeroConfig['overlayBlur'])}
                           className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
                         >
-                          <option value="none">Clear (No Blur)</option>
-                          <option value="sm">Soft Blur (Recommended)</option>
+                          <option value="none">Clear (No Blur - Recommended)</option>
+                          <option value="sm">Soft Blur</option>
                           <option value="md">Heavy Frosted Blur</option>
                         </select>
                       </div>
@@ -1720,12 +1722,12 @@ export const DeveloperPortal: React.FC = () => {
                           Overlay Tint Darkness
                         </label>
                         <select
-                          value={heroForm.overlayOpacity || 'medium'}
+                          value={heroForm.overlayOpacity || 'light'}
                           onChange={(e) => handleHeroChange('overlayOpacity', e.target.value as HeroConfig['overlayOpacity'])}
                           className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
                         >
-                          <option value="light">Light Tint (Brighter Image)</option>
-                          <option value="medium">Balanced Tint (Recommended)</option>
+                          <option value="light">Light Tint (Clear Image - Recommended)</option>
+                          <option value="medium">Balanced Tint</option>
                           <option value="dark">Deep Tint (Higher Text Contrast)</option>
                         </select>
                       </div>

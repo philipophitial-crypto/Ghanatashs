@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
-import { Eye, Target, Compass, Sparkles, CheckCircle2 } from 'lucide-react';
 import { SchoolCrest } from './SchoolCrest';
 import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard } from './Motion3D';
 
@@ -23,7 +22,6 @@ export const VisionMissionMotto: React.FC = () => {
           {/* Section Header */}
           <Reveal3D direction="zoom" className="text-center max-w-3xl mx-auto mb-14">
             <div className="inline-flex items-center gap-2 text-xs font-bold text-yellow-900 uppercase tracking-widest bg-yellow-100/90 px-3.5 py-1.5 rounded-full mb-3 border border-yellow-200/80 shadow-xs">
-              <Compass className="w-3.5 h-3.5 text-yellow-700" />
               <span>Guiding Institutional Philosophy</span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#14532d] tracking-tight">
@@ -46,12 +44,6 @@ export const VisionMissionMotto: React.FC = () => {
                 <div className="bg-white rounded-2xl p-7 shadow-sm border border-stone-200 flex flex-col justify-between hover:shadow-xl hover:border-yellow-300/80 transition-all duration-300 relative overflow-hidden group w-full">
                   <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500" />
                   <div>
-                    <motion.div
-                      whileHover={{ rotate: 10, scale: 1.08 }}
-                      className="w-12 h-12 rounded-xl bg-yellow-50 flex items-center justify-center text-yellow-700 mb-5 border border-yellow-200 shadow-xs"
-                    >
-                      <Sparkles className="w-6 h-6" />
-                    </motion.div>
                     <span className="text-xs font-bold text-yellow-900 uppercase tracking-widest">
                       School Motto
                     </span>
@@ -64,13 +56,6 @@ export const VisionMissionMotto: React.FC = () => {
                     <p className="text-xs sm:text-sm text-stone-600 leading-relaxed text-justify">
                       "Carpe Diem" challenges every student and tutor to seize every golden hour, opportunity, and challenge with unwavering diligence, urgency, and moral resolve.
                     </p>
-
-                    <div className="mt-4 pt-4 border-t border-stone-100">
-                      <span className="text-[11px] font-semibold text-stone-500 uppercase">Secondary Creed:</span>
-                      <p className="text-xs font-serif italic text-stone-700 mt-0.5">
-                        "{schoolInfo.secondaryMotto}"
-                      </p>
-                    </div>
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-stone-100 flex items-center gap-2 text-xs text-yellow-800 font-medium">
@@ -91,12 +76,6 @@ export const VisionMissionMotto: React.FC = () => {
                 <div className="bg-white rounded-2xl p-7 shadow-sm border border-stone-200 flex flex-col justify-between hover:shadow-xl hover:border-emerald-300/80 transition-all duration-300 relative overflow-hidden group w-full">
                   <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#14532d] to-emerald-600" />
                   <div>
-                    <motion.div
-                      whileHover={{ rotate: -8, scale: 1.08 }}
-                      className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-[#14532d] mb-5 border border-emerald-200 shadow-xs"
-                    >
-                      <Eye className="w-6 h-6" />
-                    </motion.div>
                     <span className="text-xs font-bold text-[#14532d] uppercase tracking-widest">
                       Our Vision
                     </span>
@@ -106,22 +85,6 @@ export const VisionMissionMotto: React.FC = () => {
                     <p className="text-xs sm:text-sm text-stone-700 leading-relaxed text-justify">
                       {schoolInfo.vision}
                     </p>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-stone-100 space-y-2">
-                    <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
-                      Vision Benchmarks:
-                    </span>
-                    <div className="space-y-1.5 text-xs text-stone-600">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                        <span>Top-tier WASSCE distinctions in all 6 programs</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                        <span>National Science & Maths Quiz supremacy</span>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </Tilt3DCard>
@@ -137,12 +100,6 @@ export const VisionMissionMotto: React.FC = () => {
                 <div className="bg-white rounded-2xl p-7 shadow-sm border border-stone-200 flex flex-col justify-between hover:shadow-xl hover:border-yellow-300/80 transition-all duration-300 relative overflow-hidden group w-full">
                   <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-yellow-400 to-amber-500" />
                   <div>
-                    <motion.div
-                      whileHover={{ rotate: 8, scale: 1.08 }}
-                      className="w-12 h-12 rounded-xl bg-yellow-50 flex items-center justify-center text-yellow-800 mb-5 border border-yellow-200 shadow-xs"
-                    >
-                      <Target className="w-6 h-6" />
-                    </motion.div>
                     <span className="text-xs font-bold text-yellow-900 uppercase tracking-widest">
                       Our Mission
                     </span>
@@ -152,22 +109,6 @@ export const VisionMissionMotto: React.FC = () => {
                     <p className="text-xs sm:text-sm text-stone-700 leading-relaxed text-justify">
                       {schoolInfo.mission}
                     </p>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-stone-100 space-y-2">
-                    <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
-                      Pillars of Implementation:
-                    </span>
-                    <div className="space-y-1.5 text-xs text-stone-600">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                        <span>Academic discipline & STEM laboratories</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                        <span>Character formation & Civic leadership</span>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </Tilt3DCard>

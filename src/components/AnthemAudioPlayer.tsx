@@ -6,7 +6,6 @@ import {
   Volume2, 
   VolumeX, 
   RotateCcw, 
-  Sparkles, 
   Check, 
   Music,
   Info
@@ -471,7 +470,6 @@ export const AnthemAudioPlayer: React.FC = () => {
       {/* Assembly Guidance Footnote */}
       <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-stone-400">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
           <span>Sung during morning parade, Speech & Prize Giving Day, and Founders Day.</span>
         </div>
         <div className="hidden md:flex items-center gap-1 text-stone-500">

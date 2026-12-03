@@ -227,11 +227,13 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
   },
   logoUrl: '/logo.png',
   coreValues: [
-    'Carpe Diem (Diligence & Timeliness)',
-    'Moral Integrity & Discipline',
-    'Academic & Scientific Excellence',
-    'Civic Responsibility & Service',
-    'Creativity & Innovation'
+    'Integrity',
+    'Perseverance',
+    'Discipline',
+    'Excellence',
+    'Teamwork',
+    'Creativity',
+    'Innovation'
   ],
   accreditation: 'Ghana Education Service (GES) · Ministry of Education, Republic of Ghana.',
   hero: {
@@ -246,8 +248,9 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
     stat2Label: 'Enrolled Students',
     stat3Value: '6',
     stat3Label: 'Academic Programs',
-    overlayBlur: 'sm',
-    overlayOpacity: 'medium'
+    overlayBlur: 'none',
+    overlayOpacity: 'light',
+    clearVersion: 2
   },
   timelineMilestones: [
     {

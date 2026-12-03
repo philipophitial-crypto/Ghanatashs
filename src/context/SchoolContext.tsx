@@ -92,10 +92,26 @@ function sanitizeSchoolInfo(info: Partial<SchoolInfo> | undefined): Partial<Scho
     mission = DEFAULT_SCHOOL_INFO.mission;
   }
 
+  let coreValues = info.coreValues;
+  if (
+    !coreValues ||
+    coreValues.length === 0 ||
+    coreValues.some(
+      (v) =>
+        v.includes('Carpe Diem (Diligence') ||
+        v.includes('Moral Integrity & Discipline') ||
+        v.includes('Academic & Scientific Excellence') ||
+        v.includes('Civic Responsibility & Service')
+    )
+  ) {
+    coreValues = DEFAULT_SCHOOL_INFO.coreValues;
+  }
+
   return {
     ...info,
     vision,
-    mission
+    mission,
+    coreValues
   };
 }
 
@@ -150,6 +166,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           hero: {
             ...DEFAULT_SCHOOL_INFO.hero!,
             ...(sanitized.hero || {}),
+            ...(sanitized.hero?.clearVersion === 2
+              ? {}
+              : { overlayBlur: 'none' as const, overlayOpacity: 'light' as const, clearVersion: 2 }),
             backgroundImageUrl:
               sanitized.hero?.backgroundImageUrl && sanitized.hero.backgroundImageUrl !== 'stored_in_google_cloud'
                 ? sanitized.hero.backgroundImageUrl
@@ -316,6 +335,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               ...DEFAULT_SCHOOL_INFO.hero!,
               ...(prev.hero || {}),
               ...(sanitizedRemote?.hero || {}),
+              ...(sanitizedRemote?.hero?.clearVersion === 2
+                ? {}
+                : {
+                    overlayBlur: prev.hero?.overlayBlur || 'none',
+                    overlayOpacity: prev.hero?.overlayOpacity || 'light',
+                    clearVersion: 2
+                  }),
               backgroundImageUrl: hasValidHeroBg
                 ? remoteHeroBg!
                 : (prev.hero?.backgroundImageUrl || DEFAULT_SCHOOL_INFO.hero!.backgroundImageUrl)
@@ -425,6 +451,13 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   ...DEFAULT_SCHOOL_INFO.hero!,
                   ...(prev.hero || {}),
                   ...remoteData.schoolInfo.hero,
+                  ...(remoteData.schoolInfo.hero?.clearVersion === 2
+                    ? {}
+                    : {
+                        overlayBlur: prev.hero?.overlayBlur || 'none',
+                        overlayOpacity: prev.hero?.overlayOpacity || 'light',
+                        clearVersion: 2
+                      }),
                   backgroundImageUrl: hasValidHeroBg
                     ? remoteHeroBg!
                     : (prev.hero?.backgroundImageUrl || DEFAULT_SCHOOL_INFO.hero!.backgroundImageUrl)

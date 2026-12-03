@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
 import { DEFAULT_FOUNDER } from '../data/defaultData';
-import { SchoolCrest } from './SchoolCrest';
-import { Quote, Award, Sparkles, HeartHandshake, UserX } from 'lucide-react';
+import { Quote, Award, HeartHandshake, UserX } from 'lucide-react';
 import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard, Floating3D } from './Motion3D';
 
 export const FounderSection: React.FC = () => {
@@ -57,7 +56,6 @@ export const FounderSection: React.FC = () => {
           {/* Section Header */}
           <Reveal3D direction="zoom" className="text-center max-w-3xl mx-auto mb-16">
             <div className="inline-flex items-center gap-2 text-xs font-bold text-yellow-300 uppercase tracking-widest bg-yellow-500/20 px-3.5 py-1.5 rounded-full mb-3 border border-yellow-400/30 shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
               <span>Founding Father & Pioneer Visionary</span>
             </div>
             <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -181,22 +179,6 @@ export const FounderSection: React.FC = () => {
                       </motion.div>
                     ))}
                   </div>
-                </div>
-              </Reveal3D>
-
-              {/* House & Memorial */}
-              <Reveal3D delay={0.26} direction="up">
-                <div className="bg-stone-900/90 rounded-xl p-4 border border-amber-400/20 flex flex-wrap items-center justify-between gap-3 shadow-inner">
-                  <div className="flex items-center gap-3">
-                    <SchoolCrest size="sm" />
-                    <div>
-                      <div className="text-xs font-bold text-white uppercase">Osabutey House (House 1)</div>
-                      <div className="text-[11px] text-stone-400">Memorial hall named in everlasting honor of our founder.</div>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-amber-300 bg-amber-950 px-3 py-1 rounded border border-amber-800">
-                    Motto: Leadership Through Sacrifice
-                  </span>
                 </div>
               </Reveal3D>
             </div>

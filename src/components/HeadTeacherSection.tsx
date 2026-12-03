@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
 import { DEFAULT_HEADTEACHER } from '../data/defaultData';
 import { SchoolCrest } from './SchoolCrest';
-import { Award, Quote, CheckCircle2, UserX } from 'lucide-react';
+import { Quote, CheckCircle2, UserX } from 'lucide-react';
 import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard, Floating3D } from './Motion3D';
 
 export const HeadTeacherSection: React.FC = () => {
@@ -56,7 +56,6 @@ export const HeadTeacherSection: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-stone-200 gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 text-xs font-bold text-[#14532d] uppercase tracking-widest bg-emerald-100/80 px-3.5 py-1.5 rounded-full mb-3 border border-emerald-200">
-                  <Award className="w-3.5 h-3.5 text-[#14532d]" />
                   <span>Office of the Administration</span>
                 </div>
                 <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#14532d] tracking-tight">

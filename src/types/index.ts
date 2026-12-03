@@ -127,6 +127,7 @@ export interface HeroConfig {
   stat3Label: string;
   overlayBlur?: 'none' | 'sm' | 'md';
   overlayOpacity?: 'light' | 'medium' | 'dark';
+  clearVersion?: number;
 }
 
 export interface TimelineMilestone {

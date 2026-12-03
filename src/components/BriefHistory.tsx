@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
 import { DEFAULT_SCHOOL_INFO } from '../data/defaultData';
 import { SchoolCrest } from './SchoolCrest';
-import { Landmark, Calendar, MapPin, CheckCircle } from 'lucide-react';
+import { Calendar, MapPin, CheckCircle } from 'lucide-react';
 import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard } from './Motion3D';
 
 export const BriefHistory: React.FC = () => {
@@ -31,7 +31,6 @@ export const BriefHistory: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-stone-200 gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 text-xs font-bold text-yellow-900 uppercase tracking-widest bg-yellow-100 px-3 py-1.5 rounded-full mb-3 border border-yellow-200">
-                  <Landmark className="w-3.5 h-3.5 text-yellow-700" />
                   <span>Historical Legacy Since 1936</span>
                 </div>
                 <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#14532d] tracking-tight">

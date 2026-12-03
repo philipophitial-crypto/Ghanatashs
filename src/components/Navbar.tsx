@@ -9,7 +9,9 @@ import {
   BookOpen, 
   Users, 
   Phone, 
-  Home
+  Home,
+  Compass,
+  Award
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -28,9 +30,11 @@ export const Navbar: React.FC = () => {
 
   const navItems = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'pta', label: 'PTA', icon: Users, isPta: true },
-    { id: 'academics', label: 'Academics', icon: GraduationCap },
+    { id: 'vision', label: 'Vision & Values', icon: Compass },
+    { id: 'headteacher', label: 'Head Teacher', icon: Award },
     { id: 'history', label: 'History & Founder', icon: BookOpen },
+    { id: 'academics', label: 'Academics', icon: GraduationCap },
+    { id: 'pta', label: 'PTA', icon: Users, isPta: true },
     { id: 'contact', label: 'Contact', icon: Phone },
   ];
 
@@ -76,7 +80,7 @@ export const Navbar: React.FC = () => {
             <nav className="hidden lg:flex items-center gap-1.5">
               {navItems.map(item => {
                 const Icon = item.icon;
-                const isActive = activeTab === item.id;
+                const isActive = activeTab === item.id || (item.id === 'academics' && activeTab === 'anthem');
                 
 
 
@@ -154,7 +158,7 @@ export const Navbar: React.FC = () => {
             >
               {navItems.map(item => {
                 const Icon = item.icon;
-                const isActive = activeTab === item.id;
+                const isActive = activeTab === item.id || (item.id === 'academics' && activeTab === 'anthem');
                 return (
                   <button
                     key={item.id}

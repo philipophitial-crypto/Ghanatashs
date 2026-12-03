@@ -21,8 +21,11 @@ import {
   Download
 } from 'lucide-react';
 
-export const AcademicsSection: React.FC = () => {
+export const AcademicsSection: React.FC<{ initialSection?: 'programs' | 'houses' | 'anthem' }> = ({
+  initialSection = 'programs'
+}) => {
   const { schoolInfo, courseConfigs } = useSchool();
+  const [activeSubPage, setActiveSubPage] = useState<'programs' | 'houses' | 'anthem'>(initialSection);
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
 
@@ -65,14 +68,51 @@ export const AcademicsSection: React.FC = () => {
   };
 
   return (
-    <div className="py-20 bg-stone-50 relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24 relative z-10">
+    <div className="py-12 sm:py-16 bg-stone-50 relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 relative z-10">
+        {/* Academics Sub-Page Switcher */}
+        <div className="flex flex-wrap items-center justify-center gap-2.5 bg-white p-2 rounded-2xl border border-stone-200 shadow-xs max-w-2xl mx-auto">
+          <button
+            onClick={() => setActiveSubPage('programs')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeSubPage === 'programs'
+                ? 'bg-[#14532d] text-white shadow-sm'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>Academic Programs & Classes</span>
+          </button>
+          <button
+            onClick={() => setActiveSubPage('houses')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeSubPage === 'houses'
+                ? 'bg-[#14532d] text-white shadow-sm'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span>Houses of Residence</span>
+          </button>
+          <button
+            onClick={() => setActiveSubPage('anthem')}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              activeSubPage === 'anthem'
+                ? 'bg-[#14532d] text-white shadow-sm'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+            }`}
+          >
+            <Music className="w-4 h-4" />
+            <span>School Anthem & Audio</span>
+          </button>
+        </div>
+
         {/* Section 1: Academic Programs */}
+        {activeSubPage === 'programs' && (
         <PerspectiveSection depthIntensity="subtle">
           <div>
             <Reveal3D direction="zoom" className="text-center max-w-3xl mx-auto mb-14">
               <div className="inline-flex items-center gap-2 text-xs font-bold text-yellow-900 uppercase tracking-widest bg-yellow-100 px-3.5 py-1.5 rounded-full mb-3 border border-yellow-200">
-                <GraduationCap className="w-3.5 h-3.5 text-yellow-700" />
                 <span>Rigorous Academic Disciplines</span>
               </div>
               <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-[#14532d] tracking-tight">
@@ -205,10 +245,12 @@ export const AcademicsSection: React.FC = () => {
             </Reveal3D>
           </div>
         </PerspectiveSection>
+        )}
 
         {/* Section 2: School Houses of Residence */}
+        {activeSubPage === 'houses' && (
         <PerspectiveSection depthIntensity="subtle">
-          <div className="pt-8 border-t border-stone-200">
+          <div className="pt-2">
             <Reveal3D direction="zoom" className="text-center max-w-3xl mx-auto mb-14">
               <div className="inline-flex items-center gap-2 text-xs font-bold text-[#14532d] uppercase tracking-widest bg-emerald-100 px-3.5 py-1.5 rounded-full mb-3 border border-emerald-200">
                 <Home className="w-3.5 h-3.5 text-[#14532d]" />
@@ -255,8 +297,10 @@ export const AcademicsSection: React.FC = () => {
             </div>
           </div>
         </PerspectiveSection>
+        )}
 
         {/* Section 3: School Anthem & Ceremonial Fanfare Audio (Immersive 3D Dark Sanctuary) */}
+        {activeSubPage === 'anthem' && (
         <PerspectiveSection depthIntensity="medium">
           <div id="school-anthem-section" className="bg-gradient-to-br from-stone-950 via-[#0a2e16] to-[#14532d] text-white rounded-3xl p-6 sm:p-12 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.65)] border border-yellow-500/30 relative overflow-hidden scroll-mt-24">
             {/* Layered Parallax Background Spotlights & 3D Geometric Orbits */}
@@ -405,6 +449,7 @@ export const AcademicsSection: React.FC = () => {
             </div>
           </div>
         </PerspectiveSection>
+        )}
       </div>
     </div>
   );

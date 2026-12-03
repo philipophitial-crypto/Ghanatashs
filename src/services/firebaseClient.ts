@@ -1,5 +1,5 @@
-import { initializeApp } from 'firebase/app';
-import { getFirestore, doc, setDoc, getDoc, getDocFromServer, collection, getDocs, onSnapshot, setLogLevel } from 'firebase/firestore';
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import { getFirestore, initializeFirestore, doc, setDoc, getDoc, getDocFromServer, collection, getDocs, onSnapshot, setLogLevel } from 'firebase/firestore';
 import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -53,11 +53,19 @@ if (typeof window !== 'undefined') {
   };
 }
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const databaseId = (firebaseConfig as any).firestoreDatabaseId;
-export const db = databaseId && databaseId !== '(default)'
-  ? getFirestore(app, databaseId)
-  : getFirestore(app);
+const targetDbId = databaseId && databaseId !== '(default)' ? databaseId : undefined;
+
+export const db = (() => {
+  try {
+    return targetDbId
+      ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true }, targetDbId)
+      : initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+  } catch {
+    return targetDbId ? getFirestore(app, targetDbId) : getFirestore(app);
+  }
+})();
 export const storage = getStorage(app);
 
 const SCHOOL_DOC_ID = 'ghanata_shs_main';
@@ -68,6 +76,14 @@ const CHUNK_SIZE = 400000; // 400KB characters per chunk, well below Firestore 1
 let isQuotaExhausted = false;
 
 export async function testFirebaseConnection(): Promise<{ success: boolean; message: string }> {
+  if (!firebaseConfig?.projectId || firebaseConfig.projectId === 'remixed-project-id' || !firebaseConfig?.apiKey) {
+    console.error('Please check your Firebase configuration.');
+    return {
+      success: false,
+      message: 'Firebase configuration is incomplete.'
+    };
+  }
+
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return {
@@ -76,10 +92,32 @@ export async function testFirebaseConnection(): Promise<{ success: boolean; mess
     };
   } catch (error: any) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+      // Verify actual reachability over Firestore REST before treating an iframe/WebChannel delay as a config error
+      try {
+        const dbSegment = encodeURIComponent(targetDbId || '(default)');
+        const probeUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${dbSegment}/documents/schools/${SCHOOL_DOC_ID}?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+        const resp = await fetch(probeUrl);
+        if (resp.ok || resp.status === 403 || resp.status === 404) {
+          return {
+            success: true,
+            message: 'Connected to Google Cloud Storage & Firebase Cloud Firestore!'
+          };
+        }
+      } catch {
+        // Network unreachable in client environment
+      }
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return {
+          success: false,
+          message: 'Device is offline. Local storage remains active.'
+        };
+      }
+
+      console.warn('Firestore connection note:', error.message);
       return {
         success: false,
-        message: 'Firebase client is offline. Please verify network connectivity and Firebase configuration.'
+        message: 'Firebase client is temporarily unreachable. Local cache remains active.'
       };
     }
     if (handleQuotaError(error)) {

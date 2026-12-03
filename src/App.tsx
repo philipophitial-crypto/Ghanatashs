@@ -27,23 +27,19 @@ const MainContent: React.FC = () => {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          {activeTab === 'home' && (
-            <div className="space-y-0">
-              <Hero />
-              <VisionMissionMotto />
-              <BriefHistory />
-              <FounderSection />
-              <HeadTeacherSection />
-              <AcademicsSection />
-              <ContactInfoSection />
-            </div>
-          )}
+          {activeTab === 'home' && <Hero />}
+
+          {activeTab === 'vision' && <VisionMissionMotto />}
+
+          {activeTab === 'headteacher' && <HeadTeacherSection />}
 
           {activeTab === 'pta' && <PtaPage />}
 
           {activeTab === 'developer' && <DeveloperPortal />}
 
-          {activeTab === 'academics' && <AcademicsSection />}
+          {activeTab === 'academics' && <AcademicsSection key="academics-programs" initialSection="programs" />}
+
+          {activeTab === 'anthem' && <AcademicsSection key="academics-anthem" initialSection="anthem" />}
 
           {activeTab === 'history' && (
             <>
