@@ -5,7 +5,7 @@ import { SchoolCrest } from './SchoolCrest';
 import { ACADEMIC_PROGRAMS, HOUSES_DATA, DEFAULT_SCHOOL_INFO } from '../data/defaultData';
 import { AnthemAudioPlayer } from './AnthemAudioPlayer';
 import { triggerFanfareDownload } from '../utils/audioFanfare';
-import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard, Floating3D } from './Motion3D';
+import { PerspectiveSection, Reveal3D, Tilt3DCard, Floating3D } from './Motion3D';
 import {
   GraduationCap,
   Home,
@@ -299,36 +299,28 @@ export const AcademicsSection: React.FC<{ initialSection?: 'programs' | 'houses'
         </PerspectiveSection>
         )}
 
-        {/* Section 3: School Anthem & Ceremonial Fanfare Audio (Immersive 3D Dark Sanctuary) */}
+        {/* Section 3: School Anthem & Ceremonial Fanfare Audio (Clean Editorial White Edition) */}
         {activeSubPage === 'anthem' && (
-        <PerspectiveSection depthIntensity="medium">
-          <div id="school-anthem-section" className="bg-gradient-to-br from-stone-950 via-[#0a2e16] to-[#14532d] text-white rounded-3xl p-6 sm:p-12 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.65)] border border-yellow-500/30 relative overflow-hidden scroll-mt-24">
-            {/* Layered Parallax Background Spotlights & 3D Geometric Orbits */}
-            <ParallaxLayer speed={-30} className="absolute -top-16 -right-16 w-72 h-72 pointer-events-none">
-              <div className="w-full h-full rounded-full bg-yellow-500/10 blur-[80px]" />
-            </ParallaxLayer>
-            <ParallaxLayer speed={30} className="absolute -bottom-16 -left-16 w-72 h-72 pointer-events-none">
-              <div className="w-full h-full rounded-full bg-emerald-400/12 blur-[80px]" />
-            </ParallaxLayer>
-
+        <PerspectiveSection depthIntensity="subtle">
+          <div id="school-anthem-section" className="bg-white text-stone-900 rounded-3xl p-6 sm:p-12 shadow-sm border border-stone-200 relative overflow-hidden scroll-mt-24">
             <div className="max-w-3xl mx-auto text-center space-y-6 relative z-10">
               <Reveal3D direction="zoom">
-                <Floating3D duration={5} amplitude={6} rotateAmplitude={4} className="inline-block">
-                  <div className="w-16 h-16 rounded-2xl bg-yellow-400/15 mx-auto flex items-center justify-center text-yellow-400 border border-yellow-400/40 shadow-[0_0_25px_rgba(250,204,21,0.25)]">
-                    <Music className="w-8 h-8" />
+                <Floating3D duration={5} amplitude={4} rotateAmplitude={2} className="inline-block">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 mx-auto flex items-center justify-center text-[#14532d] border border-emerald-200 shadow-2xs">
+                    <Music className="w-7 h-7" />
                   </div>
                 </Floating3D>
               </Reveal3D>
 
-              <Reveal3D delay={0.06} direction="up" className="space-y-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 text-[11px] font-bold uppercase tracking-widest">
+              <Reveal3D delay={0.06} direction="up" className="space-y-2.5">
+                <div className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-widest text-stone-500">
                   <SchoolCrest size="sm" />
                   <span>Official Ghanata Anthem</span>
                 </div>
-                <h3 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                <h3 className="font-heading text-2xl sm:text-4xl font-extrabold tracking-tight text-[#14532d]">
                   {anthemTitle}
                 </h3>
-                <p className="text-xs sm:text-sm text-yellow-100/80 font-serif italic max-w-xl mx-auto">
+                <p className="text-xs sm:text-sm text-stone-600 font-academic italic max-w-xl mx-auto">
                   The revered hymn of Ghanata Senior High School, celebrating God's grace, the eagle's flight, and the eternal crown of victory.
                 </p>
               </Reveal3D>
@@ -341,43 +333,43 @@ export const AcademicsSection: React.FC<{ initialSection?: 'programs' | 'houses'
               {/* Quick interactive action bar */}
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <motion.button
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                  whileHover={{ y: -2, scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     triggerFanfareDownload('Ghanata_Senior_High_School_Anthem.wav');
                     setDownloaded(true);
                     setTimeout(() => setDownloaded(false), 2500);
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-stone-950 font-heading text-xs font-bold transition-all shadow-md hover:shadow-yellow-400/20 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-emerald-800 text-white font-heading text-xs font-bold transition-all shadow-sm cursor-pointer"
                 >
-                  {downloaded ? <Check className="w-4 h-4 text-emerald-950" /> : <Download className="w-4 h-4" />}
+                  {downloaded ? <Check className="w-4 h-4 text-yellow-300" /> : <Download className="w-4 h-4" />}
                   <span>{downloaded ? 'Downloading Fanfare...' : 'Download Fanfare (.wav)'}</span>
                 </motion.button>
 
                 <motion.a
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                  whileHover={{ y: -2, scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
                   href={(schoolInfo.anthem?.audioUrl && schoolInfo.anthem.audioUrl !== 'stored_in_google_cloud') ? schoolInfo.anthem.audioUrl : "/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3"}
                   download={schoolInfo.anthem?.audioFileName || "Ghanata_Senior_High_School_Anthem_53734867.mp3"}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-yellow-300 border border-yellow-400/30 font-heading text-xs font-semibold transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 font-heading text-xs font-bold transition-all cursor-pointer"
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4 text-amber-800" />
                   <span>{schoolInfo.anthem?.audioFileName ? `Download Official Anthem (${schoolInfo.anthem.audioFileName.slice(-3).toUpperCase()})` : 'Download Official Anthem (MP3)'}</span>
                 </motion.a>
 
                 <motion.button
-                  whileHover={{ y: -2, scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
+                  whileHover={{ y: -2, scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={handleCopyLyrics}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-heading text-xs font-semibold transition-all hover:border-yellow-400/50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200 font-heading text-xs font-semibold transition-all hover:border-stone-300 cursor-pointer"
                 >
-                  {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-yellow-300" />}
+                  {copied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4 text-stone-600" />}
                   <span>{copied ? 'Lyrics Copied to Clipboard!' : 'Copy Official Lyrics'}</span>
                 </motion.button>
               </div>
 
               {/* Stanzas Display */}
-              <div className="space-y-6 pt-4 text-stone-100 font-serif text-base sm:text-lg leading-relaxed">
+              <div className="space-y-5 pt-4 text-stone-800 font-serif text-base sm:text-lg leading-relaxed">
                 {anthemStanzas.map((stanza, idx) => {
                   const isChorus = stanza.startsWith('Chorus:') || idx === 1;
                   const cleanStanza = stanza.replace(/^Chorus:\n?/, '');
@@ -385,23 +377,23 @@ export const AcademicsSection: React.FC<{ initialSection?: 'programs' | 'houses'
                   return (
                     <Reveal3D key={idx} delay={idx * 0.1} direction="up">
                       <Tilt3DCard
-                        maxTilt={3}
-                        glowColor={isChorus ? 'rgba(250, 204, 21, 0.12)' : 'rgba(255, 255, 255, 0.06)'}
+                        maxTilt={2}
+                        glowColor={isChorus ? 'rgba(20, 83, 45, 0.06)' : 'rgba(0, 0, 0, 0.03)'}
                         className="rounded-2xl"
                       >
                         <div
                           className={`p-6 sm:p-8 rounded-2xl border transition-all text-center ${
                             isChorus
-                              ? 'bg-gradient-to-b from-yellow-950/25 to-black/45 border-yellow-500/40 shadow-lg'
-                              : 'bg-black/30 border-white/10'
+                              ? 'bg-amber-50/55 border-amber-200/90 shadow-2xs'
+                              : 'bg-stone-50/75 border-stone-200'
                           }`}
                         >
-                          <div className="mb-4">
+                          <div className="mb-3">
                             <span
-                              className={`text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full font-heading ${
+                              className={`text-[11px] font-bold uppercase tracking-widest font-heading ${
                                 isChorus
-                                  ? 'bg-yellow-400/20 text-yellow-300 border border-yellow-400/40'
-                                  : 'bg-white/10 text-stone-300 border border-white/20'
+                                  ? 'text-[#14532d]'
+                                  : 'text-stone-500'
                               }`}
                             >
                               {isChorus ? 'Chorus / Refrain' : (idx === 0 ? 'Stanza I · Invocation & Excellence' : `Stanza ${idx + 1}`)}
@@ -422,7 +414,7 @@ export const AcademicsSection: React.FC<{ initialSection?: 'programs' | 'houses'
                                 <p
                                   key={lIdx}
                                   className={`tracking-wide ${
-                                    isHighlight ? 'text-yellow-300 font-semibold' : 'text-stone-100'
+                                    isHighlight ? 'text-[#14532d] font-semibold' : 'text-stone-800'
                                   }`}
                                 >
                                   {line}
@@ -438,13 +430,13 @@ export const AcademicsSection: React.FC<{ initialSection?: 'programs' | 'houses'
               </div>
 
               {/* Institutional Seal & Motto Footer */}
-              <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-yellow-200/90 border-t border-white/10">
+              <div className="pt-5 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-stone-600 border-t border-stone-200">
                 <div className="flex items-center gap-2">
                   <SchoolCrest size="sm" />
-                  <span className="font-semibold tracking-wider">CARPE DIEM · SEMPER MIRABILIS</span>
+                  <span className="font-semibold tracking-wider text-[#14532d]">CARPE DIEM · SEMPER MIRABILIS</span>
                 </div>
-                <span className="hidden sm:inline text-yellow-400/40">·</span>
-                <span className="text-stone-300">Sung proudly at all official Ghanata ceremonies and assemblies.</span>
+                <span className="hidden sm:inline text-stone-300">·</span>
+                <span>Sung proudly at all official Ghanata ceremonies and assemblies.</span>
               </div>
             </div>
           </div>

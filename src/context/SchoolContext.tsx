@@ -4,19 +4,23 @@ import {
   FounderProfile, 
   HeadTeacherProfile, 
   StudentResult, 
-  PtaNotice, 
-  CourseConfig 
+  CourseConfig,
+  NewsItem
 } from '../types';
 import { 
   DEFAULT_SCHOOL_INFO, 
   DEFAULT_FOUNDER, 
   DEFAULT_HEADTEACHER, 
   INITIAL_STUDENTS, 
-  DEFAULT_PTA_NOTICES, 
   DEFAULT_TEACHER_PASSWORD,
-  COURSE_CONFIGS 
+  COURSE_CONFIGS,
+  DEFAULT_NEWS_ITEMS
 } from '../data/defaultData';
-import { saveSchoolDataToFirebase, loadSchoolDataFromFirebase, subscribeToSchoolData, getIsQuotaExhausted } from '../services/firebaseClient';
+import {
+  saveSchoolDataToFirebase,
+  loadSchoolDataFromFirebase,
+  subscribeToSchoolData
+} from '../services/firebaseClient';
 import { calculateClassPositions, formatFullClass } from '../utils/studentUtils';
 import { getPersistentMedia, setPersistentMedia, removePersistentMedia } from '../utils/mediaStorage';
 
@@ -31,10 +35,6 @@ interface SchoolContextType {
   addStudentResult: (student: StudentResult) => void;
   updateStudentResult: (id: string, updated: Partial<StudentResult>) => void;
   deleteStudentResult: (id: string) => void;
-  ptaNotices: PtaNotice[];
-  addPtaNotice: (notice: PtaNotice) => void;
-  deletePtaNotice: (id: string) => void;
-  clearAllPtaNotices: () => void;
   teacherPassword: string;
   updateTeacherPassword: (pw: string) => void;
   isTeacherAuthenticated: boolean;
@@ -54,7 +54,6 @@ interface SchoolContextType {
     founder?: Partial<FounderProfile>;
     headTeacher?: Partial<HeadTeacherProfile>;
     students?: StudentResult[];
-    ptaNotices?: PtaNotice[];
     courseConfigs?: Record<string, CourseConfig>;
   }) => Promise<boolean>;
   promoteAllBatches: (nextAcademicYear?: string) => { promoted: number; archived: number };
@@ -73,11 +72,22 @@ const STORAGE_KEYS = {
   FOUNDER: 'ghanata_founder_v4',
   HEADTEACHER: 'ghanata_headteacher_v4',
   STUDENTS: 'ghanata_students_v4',
-  PTA_NOTICES: 'ghanata_pta_notices_v5',
   TEACHER_PW: 'ghanata_teacher_pw_v4',
   DEV_AUTH: 'ghanata_dev_auth_v4',
   COURSES: 'ghanata_courses_v4'
 };
+
+const LEGACY_SAMPLE_NEWS_IDS = new Set([
+  'news-90th-anniversary',
+  'news-founders-day',
+  'news-stem-labs',
+  'news-interhouse-sports'
+]);
+
+function sanitizeNewsItems(items: NewsItem[] | undefined): NewsItem[] | undefined {
+  if (!Array.isArray(items)) return items;
+  return items.filter((item) => item && !LEGACY_SAMPLE_NEWS_IDS.has(item.id));
+}
 
 function sanitizeSchoolInfo(info: Partial<SchoolInfo> | undefined): Partial<SchoolInfo> | undefined {
   if (!info) return info;
@@ -111,7 +121,8 @@ function sanitizeSchoolInfo(info: Partial<SchoolInfo> | undefined): Partial<Scho
     ...info,
     vision,
     mission,
-    coreValues
+    coreValues,
+    ...(info.newsItems !== undefined ? { newsItems: sanitizeNewsItems(info.newsItems) } : {})
   };
 }
 
@@ -166,6 +177,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           hero: {
             ...DEFAULT_SCHOOL_INFO.hero!,
             ...(sanitized.hero || {}),
+            stat1Value: '90+',
             ...(sanitized.hero?.clearVersion === 2
               ? {}
               : { overlayBlur: 'none' as const, overlayOpacity: 'light' as const, clearVersion: 2 }),
@@ -226,18 +238,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   });
 
-  const [ptaNotices, setPtaNotices] = useState<PtaNotice[]>(() => {
-    try {
-      localStorage.removeItem('ghanata_pta_notices_v4');
-      localStorage.removeItem('ghanata_pta_notices_v3');
-      localStorage.removeItem('ghanata_pta_notices_v2');
-      localStorage.removeItem('ghanata_pta_notices');
-      const saved = localStorage.getItem(STORAGE_KEYS.PTA_NOTICES);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+
 
   const [teacherPassword, setTeacherPasswordState] = useState<string>(() => {
     try {
@@ -401,7 +402,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (hasValidRemoteHtImg) setPersistentMedia('headteacher_photo', remoteHtImg);
         }
         if (remoteData.students && remoteData.students.length > 0) setStudents(calculateClassPositions(remoteData.students));
-        if (remoteData.ptaNotices !== undefined && Array.isArray(remoteData.ptaNotices)) setPtaNotices(remoteData.ptaNotices);
         if (remoteData.courseConfigs && Object.keys(remoteData.courseConfigs).length > 0) setCourseConfigs(remoteData.courseConfigs);
         setFirebaseSyncStatus('Connected to Google Cloud Storage & Firebase (philipophitial1@gmail.com)');
       }
@@ -451,6 +451,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   ...DEFAULT_SCHOOL_INFO.hero!,
                   ...(prev.hero || {}),
                   ...remoteData.schoolInfo.hero,
+                  stat1Value: '90+',
                   ...(remoteData.schoolInfo.hero?.clearVersion === 2
                     ? {}
                     : {
@@ -516,7 +517,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (hasValidRemoteHtImg) setPersistentMedia('headteacher_photo', remoteHtImg);
         }
         if (remoteData.students && remoteData.students.length > 0) setStudents(calculateClassPositions(remoteData.students));
-        if (remoteData.ptaNotices !== undefined && Array.isArray(remoteData.ptaNotices)) setPtaNotices(remoteData.ptaNotices);
         if (remoteData.courseConfigs && Object.keys(remoteData.courseConfigs).length > 0) setCourseConfigs(remoteData.courseConfigs);
         setFirebaseSyncStatus('Live synced via Google Cloud Storage & Firebase');
       }
@@ -560,13 +560,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [students]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.PTA_NOTICES, JSON.stringify(ptaNotices));
-    } catch (e) {
-      console.warn('Local storage mirror note (PTA):', e);
-    }
-  }, [ptaNotices]);
+
 
   useEffect(() => {
     try {
@@ -590,14 +584,12 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     founder?: Partial<FounderProfile>;
     headTeacher?: Partial<HeadTeacherProfile>;
     students?: StudentResult[];
-    ptaNotices?: PtaNotice[];
     courseConfigs?: Record<string, CourseConfig>;
   }): Promise<boolean> => {
     const mergedSchoolInfo = { ...schoolInfo, ...(override?.schoolInfo || {}) };
     const mergedFounder = { ...founder, ...(override?.founder || {}) };
     const mergedHeadTeacher = { ...headTeacher, ...(override?.headTeacher || {}) };
     const mergedStudents = override?.students || students;
-    const mergedPtaNotices = override?.ptaNotices || ptaNotices;
     const mergedCourseConfigs = override?.courseConfigs || courseConfigs;
 
     let success = false;
@@ -609,7 +601,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         contactInfo: { campusAddress: mergedSchoolInfo.campusAddress, officeHours: mergedSchoolInfo.officeHours, gpsCoordinates: mergedSchoolInfo.gpsCoordinates },
         students: mergedStudents,
         fanfare: mergedSchoolInfo.anthem,
-        ptaNotices: mergedPtaNotices,
         courseConfigs: mergedCourseConfigs
       });
     } catch (e) {
@@ -702,28 +693,7 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   };
 
-  const addPtaNotice = (notice: PtaNotice) => {
-    setPtaNotices(prev => {
-      const next = [notice, ...prev];
-      setTimeout(() => syncToFirebaseAccount({ ptaNotices: next }), 0);
-      return next;
-    });
-  };
 
-  const deletePtaNotice = (id: string) => {
-    setPtaNotices(prev => {
-      const next = prev.filter(n => n.id !== id);
-      setTimeout(() => syncToFirebaseAccount({ ptaNotices: next }), 0);
-      return next;
-    });
-  };
-
-  const clearAllPtaNotices = () => {
-    setPtaNotices([]);
-    setTimeout(() => {
-      syncToFirebaseAccount({ ptaNotices: [] });
-    }, 0);
-  };
 
   const promoteAllBatches = (nextAcademicYear = '2025/2026'): { promoted: number; archived: number } => {
     let promoted = 0;
@@ -837,7 +807,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setFounder(DEFAULT_FOUNDER);
     setHeadTeacher(DEFAULT_HEADTEACHER);
     setStudents(INITIAL_STUDENTS);
-    setPtaNotices(DEFAULT_PTA_NOTICES);
     setTeacherPasswordState(DEFAULT_TEACHER_PASSWORD);
     setCourseConfigs(COURSE_CONFIGS);
     try {
@@ -859,7 +828,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       founder: DEFAULT_FOUNDER,
       headTeacher: DEFAULT_HEADTEACHER,
       students: INITIAL_STUDENTS,
-      ptaNotices: DEFAULT_PTA_NOTICES,
       courseConfigs: COURSE_CONFIGS
     });
   };
@@ -914,10 +882,15 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   };
 
+  const enrichedSchoolInfo: SchoolInfo = {
+    ...schoolInfo,
+    newsItems: schoolInfo.newsItems !== undefined ? schoolInfo.newsItems : DEFAULT_NEWS_ITEMS
+  };
+
   return (
     <SchoolContext.Provider
       value={{
-        schoolInfo,
+        schoolInfo: enrichedSchoolInfo,
         updateSchoolInfo,
         founder,
         updateFounder,
@@ -927,10 +900,6 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         addStudentResult,
         updateStudentResult,
         deleteStudentResult,
-        ptaNotices,
-        addPtaNotice,
-        deletePtaNotice,
-        clearAllPtaNotices,
         promoteAllBatches,
         teacherPassword,
         updateTeacherPassword,

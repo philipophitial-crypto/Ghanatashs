@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useSchool } from '../context/SchoolContext';
 import { SchoolCrest } from './SchoolCrest';
+import { DeveloperPortalCommunityTab } from './DeveloperPortalCommunityTab';
 import { 
   UserCheck, 
   Settings, 
@@ -52,7 +53,6 @@ import {
   HeadTeacherProfile,
   StudentResult,
   SubjectScore,
-  PtaNotice,
   FounderProfile,
   HeroConfig,
   TimelineMilestone,
@@ -101,10 +101,6 @@ export const DeveloperPortal: React.FC = () => {
     addStudentResult, 
     updateStudentResult, 
     deleteStudentResult, 
-    ptaNotices, 
-    addPtaNotice, 
-    deletePtaNotice, 
-    clearAllPtaNotices,
     promoteAllBatches,
     teacherPassword, 
     updateTeacherPassword, 
@@ -151,11 +147,11 @@ export const DeveloperPortal: React.FC = () => {
     | 'history'
     | 'programs-houses'
     | 'students'
-    | 'pta-manager'
     | 'teacher-password'
     | 'firebase-sync'
     | 'courses-classes'
-    | 'batch-promotions';
+    | 'batch-promotions'
+    | 'community-hub';
 
   const [activeTab, setActiveDevTab] = useState<DevTab>('hero');
   const [successToast, setSuccessToast] = useState<string | null>(null);
@@ -185,11 +181,11 @@ export const DeveloperPortal: React.FC = () => {
       case 'history': return 'Brief History & Milestones';
       case 'programs-houses': return 'Academic Programs & Houses';
       case 'students': return 'Students Results';
-      case 'pta-manager': return 'PTA Announcements & Council';
       case 'teacher-password': return 'Teacher Password';
       case 'firebase-sync': return 'Cloud Storage Sync';
       case 'courses-classes': return 'Courses & Classes';
       case 'batch-promotions': return 'Batch Promotions';
+      case 'community-hub': return 'News';
       default: return 'System Settings';
     }
   };
@@ -237,18 +233,7 @@ export const DeveloperPortal: React.FC = () => {
   // Teacher password editing state
   const [newTeacherPw, setNewTeacherPw] = useState(teacherPassword);
 
-  // PTA Notice form state
-  const [newNotice, setNewNotice] = useState<Omit<PtaNotice, 'id'>>({
-    title: '',
-    category: 'General Meeting',
-    date: new Date().toISOString().split('T')[0],
-    author: 'Ghanata SHS PTA Secretariat',
-    summary: '',
-    content: '',
-    priority: 'Normal',
-    venue: 'Ghanata SHS Assembly Hall, Dodowa',
-    time: '9:30 AM GMT'
-  });
+
 
   // Headteacher local form state (ensures Madam Constance Amofa is loaded)
   const [htForm, setHtForm] = useState<HeadTeacherProfile>(() => {
@@ -1025,42 +1010,7 @@ export const DeveloperPortal: React.FC = () => {
     showToast(`Teacher mode password updated to "${newTeacherPw.trim()}".`);
   };
 
-  // PTA Announcements
-  const handlePostPtaNotice = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newNotice.title.trim() || !newNotice.content.trim()) {
-      alert('Please fill out notice title and content.');
-      return;
-    }
 
-    const noticeObj: PtaNotice = {
-      ...newNotice,
-      id: `pta-${Date.now()}`
-    };
-
-    addPtaNotice(noticeObj);
-    registerChange('pta-manager', `PTA notice '${noticeObj.title}' posted`);
-    showToast(`PTA Announcement "${newNotice.title}" posted live to parents!`);
-    setNewNotice({
-      title: '',
-      category: 'General Meeting',
-      date: new Date().toISOString().split('T')[0],
-      author: 'Ghanata SHS PTA Secretariat',
-      summary: '',
-      content: '',
-      priority: 'Normal',
-      venue: 'Ghanata SHS Assembly Hall, Dodowa',
-      time: '9:30 AM GMT'
-    });
-  };
-
-  const handleDeletePtaNotice = (id: string, title: string) => {
-    if (window.confirm(`Are you sure you want to delete the PTA notice: "${title}"?`)) {
-      deletePtaNotice(id);
-      registerChange('pta-manager', `PTA notice '${title}' deleted`);
-      showToast(`PTA notice "${title}" was deleted.`);
-    }
-  };
 
   const presetHeadteacherPhotos = [
     { label: 'Official Installed Photo (Madam Constance Amofa)', url: '/assets/aistudio/InShot_20261017_013630600_c6a5bc8c.jpg' }
@@ -1497,22 +1447,7 @@ export const DeveloperPortal: React.FC = () => {
             )}
           </button>
 
-          <button
-            onClick={() => setActiveDevTab('pta-manager')}
-            className={`px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
-              activeTab === 'pta-manager'
-                ? 'bg-[#14532d] text-white shadow-xs'
-                : 'bg-white text-stone-700 hover:bg-stone-200 border border-stone-200'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>PTA Announcements ({ptaNotices.length})</span>
-            {modifiedTabs['pta-manager'] && (
-              <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
-                {modifiedTabs['pta-manager'].count}
-              </span>
-            )}
-          </button>
+
 
           <button
             onClick={() => setActiveDevTab('teacher-password')}
@@ -1576,6 +1511,23 @@ export const DeveloperPortal: React.FC = () => {
             {modifiedTabs['batch-promotions'] && (
               <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
                 {modifiedTabs['batch-promotions'].count}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setActiveDevTab('community-hub')}
+            className={`px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
+              activeTab === 'community-hub'
+                ? 'bg-[#14532d] text-white shadow-xs'
+                : 'bg-white text-stone-700 hover:bg-stone-200 border border-stone-200'
+            }`}
+          >
+            <FileText className="w-4 h-4 text-yellow-400" />
+            <span>News</span>
+            {modifiedTabs['community-hub'] && (
+              <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
+                {modifiedTabs['community-hub'].count}
               </span>
             )}
           </button>
@@ -3749,340 +3701,7 @@ export const DeveloperPortal: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 8: PTA NOTICES MANAGEMENT */}
-        {activeTab === 'pta-manager' && (
-          <div className="space-y-8">
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
-                <div>
-                  <span className="text-xs font-bold text-yellow-900 uppercase tracking-widest">
-                    Parent-Teacher Association Portal
-                  </span>
-                  <h2 className="font-heading text-lg font-bold text-stone-900 mt-1">
-                    Post New Official PTA Announcement
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    Announcements published here display immediately on the public PTA Portal for parents and guardians.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab('pta')}
-                  className="inline-flex items-center gap-1 text-xs text-[#14532d] font-bold hover:underline"
-                >
-                  <span>Open Public PTA Page</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
 
-              <form onSubmit={handlePostPtaNotice} className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="sm:col-span-2">
-                    <label className="block font-semibold text-stone-700 mb-1">
-                      Announcement Title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={newNotice.title}
-                      onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
-                      placeholder="e.g. 2025 Annual General Meeting & Campus Infrastructure Levy"
-                      className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50 focus:outline-none focus:border-[#14532d]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">
-                      Category
-                    </label>
-                    <select
-                      value={newNotice.category}
-                      onChange={(e) => setNewNotice({ ...newNotice, category: e.target.value as any })}
-                      className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50"
-                    >
-                      <option value="General Meeting">General Meeting</option>
-                      <option value="Levies & Welfare">Levies &amp; Welfare</option>
-                      <option value="Academic Report">Academic Report</option>
-                      <option value="Development Projects">Development Projects</option>
-                      <option value="Emergency Notice">Emergency Notice</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Date</label>
-                    <input
-                      type="date"
-                      value={newNotice.date}
-                      onChange={(e) => setNewNotice({ ...newNotice, date: e.target.value })}
-                      className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Priority</label>
-                    <select
-                      value={newNotice.priority}
-                      onChange={(e) => setNewNotice({ ...newNotice, priority: e.target.value as any })}
-                      className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50"
-                    >
-                      <option value="Normal">Normal</option>
-                      <option value="Important">Important</option>
-                      <option value="Urgent">Urgent</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Venue</label>
-                    <input
-                      type="text"
-                      value={newNotice.venue}
-                      onChange={(e) => setNewNotice({ ...newNotice, venue: e.target.value })}
-                      className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Time</label>
-                    <input
-                      type="text"
-                      value={newNotice.time}
-                      onChange={(e) => setNewNotice({ ...newNotice, time: e.target.value })}
-                      className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">
-                    Quick 1-Line Summary
-                  </label>
-                  <input
-                    type="text"
-                    value={newNotice.summary}
-                    onChange={(e) => setNewNotice({ ...newNotice, summary: e.target.value })}
-                    placeholder="Brief excerpt displayed on cards..."
-                    className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Full Announcement Content & Agenda *
-                  </label>
-                  <textarea
-                    rows={4}
-                    required
-                    value={newNotice.content}
-                    onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
-                    placeholder="Provide full text, numbered agenda items, or directions for parents..."
-                    className="w-full p-3 text-xs sm:text-sm border border-stone-300 rounded-lg bg-stone-50 focus:outline-none focus:border-[#14532d]"
-                  />
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#14532d] hover:bg-[#0b331c] text-white font-bold rounded-lg text-sm shadow-sm transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Post PTA Announcement Live</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            {/* Existing Notices with Delete */}
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-4">
-              <div className="border-b border-stone-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-heading text-base font-bold text-stone-900">
-                    Existing PTA Announcements ({ptaNotices.length})
-                  </h3>
-                  <p className="text-xs text-stone-500">
-                    Manage, edit, or clear all official PTA announcements and security postings.
-                  </p>
-                </div>
-                {ptaNotices.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (window.confirm('Are you sure you want to clear ALL PTA announcements and reset PTA security notices? This will remove all existing postings from the public PTA page.')) {
-                        clearAllPtaNotices();
-                        await syncToFirebaseAccount();
-                        showToast('Cleared all PTA announcements and reset PTA security records live!');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 rounded-lg text-xs font-bold transition-colors cursor-pointer w-fit"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Clear All PTA Notices & Security</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="overflow-x-auto border border-stone-200 rounded-xl">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-stone-100 text-stone-700 font-semibold border-b border-stone-200">
-                      <th className="p-3">Title</th>
-                      <th className="p-3">Category</th>
-                      <th className="p-3">Date</th>
-                      <th className="p-3">Priority</th>
-                      <th className="p-3">Venue / Time</th>
-                      <th className="p-3 text-right">Delete Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-200">
-                    {ptaNotices.map((n) => (
-                      <tr key={n.id} className="hover:bg-amber-50/40">
-                        <td className="p-3 font-semibold text-stone-900">
-                          {n.title}
-                        </td>
-                        <td className="p-3 text-stone-600">
-                          {n.category}
-                        </td>
-                        <td className="p-3 font-mono text-stone-500">
-                          {n.date}
-                        </td>
-                        <td className="p-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            n.priority === 'Urgent'
-                              ? 'bg-rose-100 text-rose-800'
-                              : n.priority === 'Important'
-                              ? 'bg-yellow-100 text-yellow-900'
-                              : 'bg-stone-100 text-stone-700'
-                          }`}>
-                            {n.priority}
-                          </span>
-                        </td>
-                        <td className="p-3 text-stone-500 text-[11px]">
-                          {n.venue || n.time || 'General Notice'}
-                        </td>
-                        <td className="p-3 text-right">
-                          <button
-                            onClick={() => handleDeletePtaNotice(n.id, n.title)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded text-xs font-semibold transition-colors cursor-pointer"
-                            title="Delete this PTA announcement"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-
-                    {ptaNotices.length === 0 && (
-                      <tr>
-                        <td colSpan={6} className="p-6 text-center text-stone-400">
-                          No PTA announcements currently posted.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* PTA Executive Council & Liaison Officers Editor */}
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-4">
-              <div className="border-b border-stone-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-heading text-base font-bold text-stone-900">
-                    PTA Executive Council &amp; Liaison Officers
-                  </h3>
-                  <p className="text-xs text-stone-500">
-                    Edit the executive council portfolios displayed at the bottom of the PTA page.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = [...ptaExecsForm, { portfolio: 'Executive Portfolio', title: 'New Officer Role', desc: 'Portfolio duties' }];
-                    setPtaExecsForm(next);
-                    if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#14532d] text-white rounded-lg text-xs font-semibold cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Council Role</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {ptaExecsForm.map((ex, idx) => (
-                  <div key={idx} className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <input
-                        type="text"
-                        value={ex.portfolio}
-                        onChange={(e) => {
-                          const next = [...ptaExecsForm];
-                          next[idx] = { ...next[idx], portfolio: e.target.value };
-                          setPtaExecsForm(next);
-                          if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
-                        }}
-                        placeholder="Portfolio Category"
-                        className="w-full px-2.5 py-1 text-[11px] font-bold uppercase border border-stone-300 rounded bg-white"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = ptaExecsForm.filter((_, i) => i !== idx);
-                          setPtaExecsForm(next);
-                          if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
-                        }}
-                        className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      value={ex.title}
-                      onChange={(e) => {
-                        const next = [...ptaExecsForm];
-                        next[idx] = { ...next[idx], title: e.target.value };
-                        setPtaExecsForm(next);
-                        if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
-                      }}
-                      placeholder="Office / Officer Name"
-                      className="w-full px-2.5 py-1.5 text-xs font-bold border border-stone-300 rounded bg-white"
-                    />
-                    <input
-                      type="text"
-                      value={ex.desc}
-                      onChange={(e) => {
-                        const next = [...ptaExecsForm];
-                        next[idx] = { ...next[idx], desc: e.target.value };
-                        setPtaExecsForm(next);
-                        if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
-                      }}
-                      placeholder="Short role description"
-                      className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded bg-white"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    updateSchoolInfo({ ptaExecutives: ptaExecsForm });
-                    registerChange('pta-manager', 'PTA Executive Council saved live');
-                    await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, ptaExecutives: ptaExecsForm } });
-                    showToast('PTA Executive Council roles saved live!');
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2 bg-[#14532d] hover:bg-[#0b331c] text-white font-bold rounded-lg text-xs shadow-sm cursor-pointer"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>Save PTA Executive Council</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* TAB 9: TEACHER MODE PASSWORD CONFIGURATION */}
         {activeTab === 'teacher-password' && (
@@ -4944,6 +4563,14 @@ export const DeveloperPortal: React.FC = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {/* TAB: NEWS */}
+        {activeTab === 'community-hub' && (
+          <DeveloperPortalCommunityTab
+            onSuccess={showToast}
+            onRegisterChange={(desc) => registerChange('community-hub', desc)}
+          />
         )}
 
       </div>

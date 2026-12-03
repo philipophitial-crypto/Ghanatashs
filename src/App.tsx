@@ -8,9 +8,9 @@ import { VisionMissionMotto } from './components/VisionMissionMotto';
 import { FounderSection } from './components/FounderSection';
 import { HeadTeacherSection } from './components/HeadTeacherSection';
 import { ContactInfoSection } from './components/ContactInfoSection';
-import { PtaPage } from './components/PtaPage';
 import { DeveloperPortal } from './components/DeveloperPortal';
 import { AcademicsSection } from './components/AcademicsSection';
+import { NewsEventsPage } from './components/NewsEventsPage';
 import { Footer } from './components/Footer';
 import { ScrollProgressBar } from './components/Motion3D';
 
@@ -33,7 +33,7 @@ const MainContent: React.FC = () => {
 
           {activeTab === 'headteacher' && <HeadTeacherSection />}
 
-          {activeTab === 'pta' && <PtaPage />}
+          {activeTab === 'news' && <NewsEventsPage />}
 
           {activeTab === 'developer' && <DeveloperPortal />}
 

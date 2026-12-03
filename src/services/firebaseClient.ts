@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, initializeFirestore, doc, setDoc, getDoc, getDocFromServer, collection, getDocs, onSnapshot, setLogLevel } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
 import { getStorage, ref, uploadString, getDownloadURL } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -66,7 +67,56 @@ export const db = (() => {
     return targetDbId ? getFirestore(app, targetDbId) : getFirestore(app);
   }
 })();
+export const auth = getAuth(app);
 export const storage = getStorage(app);
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+      tenantId: auth.currentUser?.tenantId ?? null,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
 
 const SCHOOL_DOC_ID = 'ghanata_shs_main';
 const CHUNK_SIZE = 400000; // 400KB characters per chunk, well below Firestore 1MB document limit
@@ -608,7 +658,6 @@ export async function saveSchoolDataToFirebase(data: {
   contactInfo: any;
   students: any[];
   fanfare: any;
-  ptaNotices?: any[];
   courseConfigs?: any;
 }) {
   if (isQuotaExhausted) {
@@ -658,11 +707,22 @@ export async function saveSchoolDataToFirebase(data: {
       }
     }
 
+    const offloadedNewsItems = Array.isArray(data.schoolInfo?.newsItems)
+      ? await Promise.all(
+          data.schoolInfo.newsItems.map(async (item: any) =>
+            item?.imageUrl?.startsWith('data:')
+              ? { ...item, imageUrl: await offloadCommunityImage(`news_${item.id}`, item.imageUrl) }
+              : item
+          )
+        )
+      : data.schoolInfo?.newsItems;
+
     const schoolInfoToSave = {
       ...data.schoolInfo,
       ...(safeLogoUrl !== undefined ? { logoUrl: safeLogoUrl } : {}),
       ...(safeHero ? { hero: safeHero } : {}),
-      ...(safeAnthem ? { anthem: safeAnthem } : {})
+      ...(safeAnthem ? { anthem: safeAnthem } : {}),
+      ...(offloadedNewsItems !== undefined ? { newsItems: offloadedNewsItems } : {})
     };
 
     const sanitizedSchoolData = sanitizeForFirestore({
@@ -673,7 +733,6 @@ export async function saveSchoolDataToFirebase(data: {
       contactInfo: data.contactInfo,
       fanfare: safeAnthem,
       students: data.students || null,
-      ptaNotices: data.ptaNotices || null,
       courseConfigs: data.courseConfigs || null,
       updatedAt: new Date().toISOString()
     });
@@ -705,7 +764,6 @@ export async function loadSchoolDataFromFirebase() {
     let headTeacher: any = undefined;
     let contactInfo: any = undefined;
     let fanfare: any = undefined;
-    let ptaNotices: any = undefined;
     let courseConfigs: any = undefined;
     let students: any[] = [];
 
@@ -716,7 +774,6 @@ export async function loadSchoolDataFromFirebase() {
       headTeacher = data.headTeacher;
       contactInfo = data.contactInfo;
       fanfare = data.fanfare;
-      ptaNotices = data.ptaNotices;
       courseConfigs = data.courseConfigs;
       if (Array.isArray(data.students) && data.students.length > 0) {
         students = data.students;
@@ -792,13 +849,17 @@ export async function loadSchoolDataFromFirebase() {
       }
     }
 
+    // Hydrate any media_ref:* URLs in news articles
+    if (schoolInfo) {
+      schoolInfo = await hydrateCommunityImagesInSchoolInfo(schoolInfo);
+    }
+
     return {
       schoolInfo,
       founder,
       headTeacher,
       contactInfo,
       fanfare,
-      ptaNotices: ptaNotices || undefined,
       courseConfigs: courseConfigs || undefined,
       students: students.length > 0 ? students : undefined
     };
@@ -815,7 +876,7 @@ export async function loadSchoolDataFromFirebase() {
   return null;
 }
 
-export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; founder?: any; headTeacher?: any; contactInfo?: any; fanfare?: any; students?: any[]; ptaNotices?: any[]; courseConfigs?: any }) => void) {
+export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; founder?: any; headTeacher?: any; contactInfo?: any; fanfare?: any; students?: any[]; courseConfigs?: any }) => void) {
   if (getIsQuotaExhausted()) return () => {};
 
   let unsubDoc: (() => void) | null = null;
@@ -857,10 +918,11 @@ export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; f
           // ignore
         }
 
-        const mergedSchoolInfo = {
+        let mergedSchoolInfo = {
           ...data.schoolInfo,
           ...(latestLogo ? { logoUrl: latestLogo } : {})
         };
+        mergedSchoolInfo = await hydrateCommunityImagesInSchoolInfo(mergedSchoolInfo);
 
         const embeddedStudents = Array.isArray(data.students) && data.students.length > 0 ? data.students : undefined;
 
@@ -870,7 +932,6 @@ export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; f
           headTeacher: data.headTeacher,
           contactInfo: data.contactInfo,
           fanfare: data.fanfare,
-          ptaNotices: data.ptaNotices || undefined,
           courseConfigs: data.courseConfigs || undefined,
           students: embeddedStudents
         });
@@ -957,4 +1018,78 @@ export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; f
     handleErr(e);
     return () => {};
   }
+}
+
+function sanitizeDocId(rawId: string): string {
+  const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  return cleaned || `media_${Date.now()}`;
+}
+
+// Offload uploaded News images to Storage or media/{id} subcollection
+async function offloadCommunityImage(rawKey: string, imageUrl: string): Promise<string> {
+  if (!imageUrl || !imageUrl.startsWith('data:')) return imageUrl;
+  const mediaKey = sanitizeDocId(`cm_${rawKey}`);
+  if (isQuotaExhausted) return imageUrl;
+
+  try {
+    const gcsUrl = await uploadMediaToGoogleCloudStorage(`schools/${SCHOOL_DOC_ID}/media/${mediaKey}`, imageUrl);
+    if (gcsUrl) {
+      return gcsUrl;
+    }
+
+    if (imageUrl.length <= CHUNK_SIZE) {
+      await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', mediaKey), {
+        title: mediaKey,
+        type: 'community_photo',
+        url: imageUrl,
+        uploadedAt: new Date().toISOString()
+      });
+      return `media_ref:${mediaKey}`;
+    }
+  } catch (err) {
+    if (!handleQuotaError(err)) {
+      console.warn('News photo offload note:', err);
+    }
+  }
+  return imageUrl;
+}
+
+async function resolveCommunityImageRef(url: string | undefined): Promise<string> {
+  if (!url) return '';
+  if (!url.startsWith('media_ref:')) return url;
+  const mediaKey = sanitizeDocId(url.slice('media_ref:'.length));
+  try {
+    const snap = await getDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', mediaKey));
+    if (snap.exists()) {
+      const resolved = snap.data()?.url;
+      if (typeof resolved === 'string' && resolved.length > 0) return resolved;
+    }
+  } catch (err) {
+    if (!handleQuotaError(err)) {
+      console.warn('News photo hydration note:', err);
+    }
+  }
+  return '';
+}
+
+async function hydrateCommunityImagesInSchoolInfo(info: any): Promise<any> {
+  if (!info || typeof info !== 'object') return info;
+  const resolveList = async (items: any[] | undefined) => {
+    if (!Array.isArray(items)) return items;
+    return Promise.all(
+      items.map(async (item) => {
+        if (item && typeof item.imageUrl === 'string' && item.imageUrl.startsWith('media_ref:')) {
+          return { ...item, imageUrl: await resolveCommunityImageRef(item.imageUrl) };
+        }
+        return item;
+      })
+    );
+  };
+
+  const newsItems = await resolveList(info.newsItems);
+
+  return {
+    ...info,
+    ...(info.newsItems !== undefined ? { newsItems } : {})
+  };
 }

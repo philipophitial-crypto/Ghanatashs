@@ -1,11 +1,44 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     match /schools/{schoolId} {
-      allow read, write: if true;
-      
-      match /{allChildren=**} {
-        allow read, write: if true;
+      allow read, write: if isValidId(schoolId);
+
+      match /media/{mediaId} {
+        allow read, write: if isValidId(schoolId) && isValidId(mediaId);
+      }
+
+      match /students/{studentId} {
+        allow read, write: if isValidId(schoolId) && isValidId(studentId);
+      }
+
+      match /anthem_chunks/{chunkId} {
+        allow read, write: if isValidId(schoolId) && isValidId(chunkId);
+      }
+
+      match /founder_chunks/{chunkId} {
+        allow read, write: if isValidId(schoolId) && isValidId(chunkId);
+      }
+
+      match /headteacher_chunks/{chunkId} {
+        allow read, write: if isValidId(schoolId) && isValidId(chunkId);
+      }
+
+      match /logo_chunks/{chunkId} {
+        allow read, write: if isValidId(schoolId) && isValidId(chunkId);
+      }
+
+      match /hero_bg_chunks/{chunkId} {
+        allow read, write: if isValidId(schoolId) && isValidId(chunkId);
       }
     }
   }

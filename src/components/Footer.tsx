@@ -15,9 +15,9 @@ export const Footer: React.FC = () => {
     <footer className="no-print bg-[#071f12] text-stone-300 border-t border-yellow-500/25">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
         {/* Main Editorial Footer Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-10">
           {/* Brand & Institutional Identity */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3.5">
               <SchoolCrest size="md" />
               <div>
@@ -44,13 +44,13 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Balanced Two-Column Navigation Links */}
-          <div className="lg:col-span-4 grid grid-cols-2 gap-8">
+          {/* Balanced Three-Column Navigation Links */}
+          <div className="lg:col-span-5 grid grid-cols-3 gap-6">
             <div className="space-y-3">
               <h4 className="text-xs font-semibold text-stone-400 uppercase tracking-widest">
                 School
               </h4>
-              <ul className="space-y-2.5 text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
                   <button
                     onClick={() => handleNav('home')}
@@ -64,7 +64,7 @@ export const Footer: React.FC = () => {
                     onClick={() => handleNav('vision')}
                     className="text-stone-300 hover:text-yellow-300 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    Vision & Values
+                    Vision &amp; Values
                   </button>
                 </li>
                 <li>
@@ -72,9 +72,17 @@ export const Footer: React.FC = () => {
                     onClick={() => handleNav('history')}
                     className="text-stone-300 hover:text-yellow-300 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    History & Founder
+                    History &amp; Founder
                   </button>
                 </li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-xs font-semibold text-stone-400 uppercase tracking-widest">
+                Campus
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
                   <button
                     onClick={() => handleNav('headteacher')}
@@ -83,14 +91,6 @@ export const Footer: React.FC = () => {
                     Head Teacher
                   </button>
                 </li>
-              </ul>
-            </div>
-
-            <div className="space-y-3">
-              <h4 className="text-xs font-semibold text-stone-400 uppercase tracking-widest">
-                Portal
-              </h4>
-              <ul className="space-y-2.5 text-sm">
                 <li>
                   <button
                     onClick={() => handleNav('academics')}
@@ -99,6 +99,22 @@ export const Footer: React.FC = () => {
                     Academics
                   </button>
                 </li>
+                <li>
+                  <button
+                    onClick={() => handleNav('news')}
+                    className="text-stone-300 hover:text-yellow-300 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    News
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="text-xs font-semibold text-stone-400 uppercase tracking-widest">
+                Connect
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
                   <button
                     onClick={() => handleNav('anthem')}
@@ -132,7 +148,7 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-semibold text-stone-400 uppercase tracking-widest">
               Contact
             </h4>
-            <div className="space-y-2.5 text-xs sm:text-sm text-stone-300 leading-relaxed">
+            <div className="space-y-2 text-xs sm:text-sm text-stone-300 leading-relaxed">
               <p>{schoolInfo.postOfficeBox}</p>
               <p className="text-stone-200 font-medium">{schoolInfo.email}</p>
               <p className="tabular-nums text-stone-300">{schoolInfo.phone}</p>

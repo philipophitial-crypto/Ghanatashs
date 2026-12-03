@@ -2,7 +2,7 @@
   "entities": {
     "SchoolInfo": {
       "title": "School Information",
-      "description": "General school identity, mottos, logo, contact info, and settings",
+      "description": "General school identity, mottos, logo, contact info, campus news, and settings",
       "type": "object",
       "properties": {
         "name": { "type": "string" },
@@ -12,7 +12,8 @@
         "logoUrl": { "type": "string" },
         "campusAddress": { "type": "string" },
         "officeHours": { "type": "string" },
-        "gpsCoordinates": { "type": "string" }
+        "gpsCoordinates": { "type": "string" },
+        "newsItems": { "type": "array" }
       },
       "required": ["name", "shortName"]
     },

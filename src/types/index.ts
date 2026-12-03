@@ -169,6 +169,19 @@ export interface PtaExecutiveItem {
   desc: string;
 }
 
+export interface NewsItem {
+  id: string;
+  title: string;
+  category: 'Academic' | '90th Anniversary' | 'Sports & Clubs' | 'Administration' | 'Alumni';
+  date: string;
+  author: string;
+  readTime: string;
+  summary: string;
+  content: string;
+  imageUrl?: string;
+  featured?: boolean;
+}
+
 export interface SchoolInformation {
   name: string;
   shortName: string;
@@ -215,5 +228,5 @@ export interface SchoolInformation {
   houses?: HouseItem[];
   ptaExecutives?: PtaExecutiveItem[];
   accreditation?: string;
+  newsItems?: NewsItem[];
 }
-

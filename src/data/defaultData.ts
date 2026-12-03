@@ -1,4 +1,13 @@
-import { SchoolInformation, HeadTeacherProfile, FounderProfile, StudentResult, SubjectScore, ProgramType, CourseConfig } from '../types';
+import {
+  SchoolInformation,
+  HeadTeacherProfile,
+  FounderProfile,
+  StudentResult,
+  SubjectScore,
+  ProgramType,
+  CourseConfig,
+  NewsItem
+} from '../types';
 
 export function calculateGrade(totalScore: number): { grade: SubjectScore['grade']; interpretation: string; points: number } {
   if (totalScore >= 80) return { grade: 'A1', interpretation: 'Excellent', points: 1 };
@@ -293,6 +302,8 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
     { portfolio: 'Ex-Officio Portfolio', title: 'Office of the Headmaster', desc: 'Liaison to Ghana Education Service' }
   ]
 };
+
+export const DEFAULT_NEWS_ITEMS: NewsItem[] = [];
 
 export const DEFAULT_HEADTEACHER: HeadTeacherProfile = {
   name: 'Madam Constance Amofa',
@@ -670,5 +681,4 @@ export const ACADEMIC_PROGRAMS = [
 export const DEFAULT_TEACHER_PASSWORD = 'CarpeDiem1936';
 export const DEVELOPER_PASSWORD = 'Osabutey1936';
 
-export const DEFAULT_PTA_NOTICES = [];
 
