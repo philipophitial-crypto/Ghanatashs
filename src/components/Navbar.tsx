@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
-  const { activeTab, setActiveTab } = useSchool();
+  const { activeTab, setActiveTab, schoolInfo } = useSchool();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -61,13 +61,13 @@ export const Navbar: React.FC = () => {
             >
               <SchoolCrest size="md" className="scale-90 sm:scale-100 transition-transform duration-300 group-hover:rotate-3" />
               <div>
-                <div className="font-heading font-extrabold text-sm sm:text-lg md:text-xl text-[#14532d] tracking-tight group-hover:text-emerald-800 transition-colors leading-tight">
-                  GHANATA SENIOR HIGH
+                <div className="font-heading font-extrabold text-sm sm:text-lg md:text-xl text-[#14532d] tracking-tight group-hover:text-emerald-800 transition-colors leading-tight uppercase">
+                  {schoolInfo.name || 'Ghanata Senior High'}
                 </div>
                 <div className="text-[10px] sm:text-xs text-stone-600 font-medium flex items-center gap-1.5">
-                  <span className="text-yellow-700 font-bold tracking-wider">CARPE DIEM</span>
+                  <span className="text-yellow-700 font-bold tracking-wider uppercase">{schoolInfo.mottoLatin || 'CARPE DIEM'}</span>
                   <span className="text-stone-300">·</span>
-                  <span className="text-stone-500">Dodowa</span>
+                  <span className="text-stone-500">{schoolInfo.town || 'Dodowa'}</span>
                 </div>
               </div>
             </motion.div>

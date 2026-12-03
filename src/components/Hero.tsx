@@ -8,23 +8,37 @@ import {
   useReducedMotion,
 } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
-import { SchoolCrest } from './SchoolCrest';
-import { Tilt3DCard, Floating3D } from './Motion3D';
+import { DEFAULT_SCHOOL_INFO } from '../data/defaultData';
+import { Floating3D } from './Motion3D';
 import {
   ArrowRight,
   Award,
-  ShieldCheck,
   BookOpen,
   GraduationCap,
   ChevronRight,
   Users,
   Music,
-  Building2,
-  Sparkles,
 } from 'lucide-react';
 
 export const Hero: React.FC = () => {
   const { schoolInfo, setActiveTab } = useSchool();
+  const heroCfg = { ...DEFAULT_SCHOOL_INFO.hero!, ...(schoolInfo.hero || {}) };
+  const heroBgUrl =
+    heroCfg.backgroundImageUrl && heroCfg.backgroundImageUrl !== 'stored_in_google_cloud'
+      ? heroCfg.backgroundImageUrl
+      : DEFAULT_SCHOOL_INFO.hero!.backgroundImageUrl;
+  const overlayBlurClass =
+    heroCfg.overlayBlur === 'none'
+      ? ''
+      : heroCfg.overlayBlur === 'md'
+      ? 'backdrop-blur-md'
+      : 'backdrop-blur-sm';
+  const overlayOpacityClass =
+    heroCfg.overlayOpacity === 'light'
+      ? 'from-[#072313]/65 via-[#0d3b20]/60 to-[#14532d]/65'
+      : heroCfg.overlayOpacity === 'dark'
+      ? 'from-[#072313]/92 via-[#0d3b20]/88 to-[#14532d]/92'
+      : 'from-[#072313]/85 via-[#0d3b20]/80 to-[#14532d]/85';
   const heroRef = useRef<HTMLDivElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const [canHover, setCanHover] = useState(false);
@@ -92,10 +106,16 @@ export const Hero: React.FC = () => {
       ref={heroRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative bg-[url('/assets/aistudio/file_0000000079a08210820b26a1c9860115_03585513.png')] bg-cover bg-center text-white overflow-hidden perspective-1600"
+      className="relative bg-[#072313] text-white overflow-hidden perspective-1600"
     >
-      {/* Dark emerald gradient overlay with cinematic blur for contrast and text pop */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#072313]/85 via-[#0d3b20]/80 to-[#14532d]/85 backdrop-blur-sm pointer-events-none" />
+      {/* Dynamic Hero Background Picture */}
+      <img
+        src={heroBgUrl}
+        alt={`${schoolInfo.name} Campus`}
+        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+      />
+      {/* Dark emerald gradient overlay with configurable blur for contrast and text pop */}
+      <div className={`absolute inset-0 bg-gradient-to-br ${overlayOpacityClass} ${overlayBlurClass} pointer-events-none`} />
 
       {/* Layer 1 (Deepest): Atmospheric Emerald & Imperial Gold Gradient Spotlights */}
       <motion.div
@@ -156,12 +176,12 @@ export const Hero: React.FC = () => {
           >
             <span className="flex items-center gap-1.5 font-bold text-yellow-300">
               <Award className="w-4 h-4 text-yellow-400" />
-              Category A Senior High School
+              {heroCfg.badgeCategory}
             </span>
             <span className="text-white/30">·</span>
-            <span className="text-stone-300">Dodowa, Greater Accra</span>
+            <span className="text-stone-300">{schoolInfo.town}, {schoolInfo.region.replace(' Region', '')}</span>
             <span className="text-white/30">·</span>
-            <span className="text-yellow-400 font-semibold">Est. 1936</span>
+            <span className="text-yellow-400 font-semibold">Est. {schoolInfo.established}</span>
           </motion.div>
 
           {/* Large Bold Hero Typography */}
@@ -173,10 +193,10 @@ export const Hero: React.FC = () => {
           >
             <h1 className="font-heading text-4xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight leading-[1.12]">
               <span className="block text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
-                GHANATA
+                {heroCfg.headlineLine1}
               </span>
               <span className="block mt-1 text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
-                SENIOR HIGH SCHOOL
+                {heroCfg.headlineLine2}
               </span>
             </h1>
             <p className="text-xl sm:text-2xl font-academic italic text-yellow-100/95 font-medium pt-1">
@@ -194,7 +214,7 @@ export const Hero: React.FC = () => {
             transition={{ duration: 0.7, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="text-stone-200/95 text-sm sm:text-base max-w-2xl leading-relaxed text-center mx-auto"
           >
-            Founded in 1936 by <strong className="text-yellow-300">Rev. Emmanuel Osabutey-Aguedze</strong>, Ghanata Senior High School has nurtured generations of illustrious leaders, scholars, and professionals across Ghana and the globe beneath the Shai Hills of Dodowa.
+            {heroCfg.introText}
           </motion.p>
 
           {/* Interactive 3D Action Buttons */}
@@ -272,21 +292,21 @@ export const Hero: React.FC = () => {
           >
             <div className="group">
               <div className="font-heading text-2xl sm:text-3xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
-                88+
+                {heroCfg.stat1Value}
               </div>
-              <div className="text-[11px] sm:text-xs text-stone-300">Years of Academic Excellence</div>
+              <div className="text-[11px] sm:text-xs text-stone-300">{heroCfg.stat1Label}</div>
             </div>
             <div className="group">
               <div className="font-heading text-2xl sm:text-3xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
-                3,200+
+                {heroCfg.stat2Value}
               </div>
-              <div className="text-[11px] sm:text-xs text-stone-300">Enrolled Students</div>
+              <div className="text-[11px] sm:text-xs text-stone-300">{heroCfg.stat2Label}</div>
             </div>
             <div className="group">
               <div className="font-heading text-2xl sm:text-3xl font-bold text-yellow-400 tabular-nums transition-transform duration-300 group-hover:-translate-y-0.5">
-                6
+                {heroCfg.stat3Value}
               </div>
-              <div className="text-[11px] sm:text-xs text-stone-300">Academic Programs</div>
+              <div className="text-[11px] sm:text-xs text-stone-300">{heroCfg.stat3Label}</div>
             </div>
           </motion.div>
         </motion.div>

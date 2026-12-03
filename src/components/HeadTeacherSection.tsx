@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
+import { DEFAULT_HEADTEACHER } from '../data/defaultData';
 import { SchoolCrest } from './SchoolCrest';
 import { Award, Quote, CheckCircle2, UserX } from 'lucide-react';
 import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard, Floating3D } from './Motion3D';
@@ -8,9 +9,12 @@ import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard, Floating3D } f
 export const HeadTeacherSection: React.FC = () => {
   const { headTeacher } = useSchool();
   const [imgError, setImgError] = useState(false);
-  const [resolvedImage, setResolvedImage] = useState<string>('');
-
   const rawImage = headTeacher.imageUrl;
+  const [resolvedImage, setResolvedImage] = useState<string>(() =>
+    rawImage && rawImage.length > 20 && rawImage !== 'stored_in_google_cloud'
+      ? rawImage
+      : DEFAULT_HEADTEACHER.imageUrl
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -27,12 +31,12 @@ export const HeadTeacherSection: React.FC = () => {
           if (cached && cached.length > 20 && cached !== 'stored_in_google_cloud') {
             setResolvedImage(cached);
           } else {
-            setResolvedImage('');
+            setResolvedImage(DEFAULT_HEADTEACHER.imageUrl);
           }
         }
       });
     }).catch(() => {
-      if (isMounted) setResolvedImage('');
+      if (isMounted) setResolvedImage(DEFAULT_HEADTEACHER.imageUrl);
     });
 
     return () => { isMounted = false; };
@@ -154,12 +158,10 @@ export const HeadTeacherSection: React.FC = () => {
                       Key Priorities for Ghanata Senior High:
                     </h5>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-stone-700">
-                      {[
-                        'Maintaining top 10 WASSCE ranking in Greater Accra',
-                        'Expansion of digital science and robotic laboratories',
-                        'Zero tolerance for indiscipline, upholding "Carpe Diem"',
-                        'Strong collaboration with the Old Ghanatans Association',
-                      ].map((priority, pIdx) => (
+                      {(headTeacher.priorities && headTeacher.priorities.length > 0
+                        ? headTeacher.priorities
+                        : DEFAULT_HEADTEACHER.priorities || []
+                      ).map((priority, pIdx) => (
                         <motion.div
                           key={pIdx}
                           whileHover={{ y: -2, scale: 1.01 }}
@@ -177,7 +179,7 @@ export const HeadTeacherSection: React.FC = () => {
                     <div className="flex items-center gap-3">
                       <SchoolCrest size="sm" />
                       <div className="text-xs">
-                        <div className="font-bold text-stone-900">Official Office of the Headmaster</div>
+                        <div className="font-bold text-stone-900">Official Office of the {headTeacher.title || 'Headmistress'}</div>
                         <div className="text-stone-500">Ghanata Senior High School, Dodowa</div>
                       </div>
                     </div>

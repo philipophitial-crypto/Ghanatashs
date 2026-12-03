@@ -22,11 +22,11 @@ export const Footer: React.FC = () => {
       <div className="relative bg-[#14532d] text-yellow-100 py-3 px-4 sm:px-8 border-b border-yellow-500/30">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2">
-            <span className="font-heading font-bold text-yellow-300">CARPE DIEM</span>
+            <span className="font-heading font-bold text-yellow-300 uppercase">{schoolInfo.mottoLatin}</span>
             <span>·</span>
-            <span>Seize the Opportunity</span>
+            <span>{schoolInfo.mottoEnglish}</span>
             <span>·</span>
-            <span className="hidden sm:inline">Enter to Learn, Depart to Serve</span>
+            <span className="hidden sm:inline">{schoolInfo.secondaryMotto}</span>
           </div>
 
           <motion.button
@@ -52,17 +52,17 @@ export const Footer: React.FC = () => {
                 <SchoolCrest size="md" />
               </motion.div>
               <div>
-                <h3 className="font-heading font-bold text-lg text-white">
-                  GHANATA SENIOR HIGH SCHOOL
+                <h3 className="font-heading font-bold text-lg text-white uppercase">
+                  {schoolInfo.name}
                 </h3>
                 <p className="text-xs text-yellow-400 font-semibold">
-                  Dodowa, Greater Accra Region · Est. 1936
+                  {schoolInfo.town}, {schoolInfo.region} · Est. {schoolInfo.established}
                 </p>
               </div>
             </div>
 
             <p className="text-xs text-stone-400 leading-relaxed text-justify">
-              Established on 2nd February, 1936 by <strong className="text-stone-200">{founder.name}</strong> as Gold Coast Sub-Senior College, relocating to Dodowa in 1957. Category A public secondary institution dedicated to academic distinction and moral integrity.
+              Established on 2nd February, {schoolInfo.established} by <strong className="text-stone-200">{founder.name}</strong> as {founder.originalName}, relocating to {schoolInfo.town} in {founder.relocationYear}. {schoolInfo.category} dedicated to academic distinction and moral integrity.
             </p>
 
             <div className="pt-2 text-xs text-yellow-300 font-serif italic">
@@ -75,7 +75,7 @@ export const Footer: React.FC = () => {
                 <span className="text-stone-300 font-semibold">Founder:</span> {founder.name} ({founder.yearsOfLife})
               </div>
               <div>
-                <span className="text-stone-300 font-semibold">Current Headmaster:</span> {headTeacher.name}
+                <span className="text-stone-300 font-semibold">Current {headTeacher.title || 'Headmistress'}:</span> {headTeacher.name}
               </div>
             </div>
           </Reveal3D>
@@ -174,7 +174,7 @@ export const Footer: React.FC = () => {
             <div className="pt-3">
               <div className="bg-stone-900 border border-stone-800 rounded-lg p-3 text-[11px] text-stone-400">
                 <span className="text-yellow-400 font-bold block mb-0.5">Accreditation:</span>
-                Ghana Education Service (GES) · Ministry of Education, Republic of Ghana.
+                {schoolInfo.accreditation || 'Ghana Education Service (GES) · Ministry of Education, Republic of Ghana.'}
               </div>
             </div>
           </Reveal3D>
@@ -184,12 +184,12 @@ export const Footer: React.FC = () => {
         {/* Bottom Copyright Strip */}
         <div className="mt-12 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
           <div>
-            © {new Date().getFullYear()} Ghanata Senior High School, Dodowa. All Rights Reserved.
+            © {new Date().getFullYear()} {schoolInfo.name}, {schoolInfo.town}. All Rights Reserved.
           </div>
           <div className="flex items-center gap-2">
-            <span>Motto: "Carpe Diem"</span>
+            <span>Motto: "{schoolInfo.mottoLatin}"</span>
             <span>·</span>
-            <span>Founded by Rev. Emmanuel Osabutey-Aguedze (1936)</span>
+            <span>Founded by {founder.name} ({founder.foundingYear})</span>
           </div>
         </div>
       </div>

@@ -163,8 +163,9 @@ function sanitizeForFirestore(obj: any): any {
 }
 
 // Stores large audio tracks in Google Cloud Storage (with Firestore metadata/chunks fallback)
-export async function saveAudioToFirestore(audioUrl: string, audioFileName?: string) {
-  if (!audioUrl || isQuotaExhausted) return;
+export async function saveAudioToFirestore(audioUrl: string, audioFileName?: string): Promise<string | null> {
+  if (!audioUrl || audioUrl === 'stored_in_google_cloud') return null;
+  if (isQuotaExhausted) return audioUrl.startsWith('data:') ? 'stored_in_google_cloud' : audioUrl;
   try {
     let resolvedUrl = audioUrl;
     if (audioUrl.startsWith('data:')) {
@@ -186,6 +187,7 @@ export async function saveAudioToFirestore(audioUrl: string, audioFileName?: str
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return resolvedUrl;
     } else {
       const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
 
@@ -207,18 +209,20 @@ export async function saveAudioToFirestore(audioUrl: string, audioFileName?: str
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return 'stored_in_google_cloud';
     }
-    console.log('Audio safely saved and stored in Google Cloud Storage & Firebase.');
   } catch (err) {
     if (!handleQuotaError(err)) {
       console.warn('Audio storage note:', err);
     }
+    return audioUrl.startsWith('data:') ? 'stored_in_google_cloud' : audioUrl;
   }
 }
 
 // Stores Founder portrait in Google Cloud Storage (with Firestore fallback)
-export async function saveFounderImageToFirestore(imageUrl: string) {
-  if (!imageUrl || isQuotaExhausted) return;
+export async function saveFounderImageToFirestore(imageUrl: string): Promise<string | null> {
+  if (!imageUrl || imageUrl === 'stored_in_google_cloud') return null;
+  if (isQuotaExhausted) return imageUrl.startsWith('data:') ? 'stored_in_google_cloud' : imageUrl;
   try {
     let resolvedUrl = imageUrl;
     if (imageUrl.startsWith('data:')) {
@@ -233,6 +237,7 @@ export async function saveFounderImageToFirestore(imageUrl: string) {
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return resolvedUrl;
     } else {
       const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
       for (let i = 0; i < numChunks; i++) {
@@ -249,12 +254,13 @@ export async function saveFounderImageToFirestore(imageUrl: string) {
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return 'stored_in_google_cloud';
     }
-    console.log('Founder portrait successfully synced to Google Cloud Storage & Firebase.');
   } catch (e) {
     if (!handleQuotaError(e)) {
       console.warn('Founder image storage note:', e);
     }
+    return imageUrl.startsWith('data:') ? 'stored_in_google_cloud' : imageUrl;
   }
 }
 
@@ -289,8 +295,9 @@ export async function loadFounderImageFromFirestore(): Promise<string | null> {
 }
 
 // Stores Head Teacher portrait in Google Cloud Storage (with Firestore fallback)
-export async function saveHeadTeacherImageToFirestore(imageUrl: string) {
-  if (!imageUrl || isQuotaExhausted) return;
+export async function saveHeadTeacherImageToFirestore(imageUrl: string): Promise<string | null> {
+  if (!imageUrl || imageUrl === 'stored_in_google_cloud') return null;
+  if (isQuotaExhausted) return imageUrl.startsWith('data:') ? 'stored_in_google_cloud' : imageUrl;
   try {
     let resolvedUrl = imageUrl;
     if (imageUrl.startsWith('data:')) {
@@ -305,6 +312,7 @@ export async function saveHeadTeacherImageToFirestore(imageUrl: string) {
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return resolvedUrl;
     } else {
       const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
       for (let i = 0; i < numChunks; i++) {
@@ -321,12 +329,13 @@ export async function saveHeadTeacherImageToFirestore(imageUrl: string) {
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return 'stored_in_google_cloud';
     }
-    console.log('Head Teacher portrait successfully synced to Google Cloud Storage & Firebase.');
   } catch (e) {
     if (!handleQuotaError(e)) {
       console.warn('Head Teacher image storage note:', e);
     }
+    return imageUrl.startsWith('data:') ? 'stored_in_google_cloud' : imageUrl;
   }
 }
 
@@ -361,8 +370,9 @@ export async function loadHeadTeacherImageFromFirestore(): Promise<string | null
 }
 
 // Stores Official School Logo in Google Cloud Storage (with Firestore fallback)
-export async function saveLogoToFirestore(logoUrl: string) {
-  if (!logoUrl || isQuotaExhausted) return;
+export async function saveLogoToFirestore(logoUrl: string): Promise<string | null> {
+  if (!logoUrl || logoUrl === 'stored_in_google_cloud') return null;
+  if (isQuotaExhausted) return logoUrl.startsWith('data:') ? 'stored_in_google_cloud' : logoUrl;
   try {
     let resolvedUrl = logoUrl;
     if (logoUrl.startsWith('data:')) {
@@ -377,6 +387,7 @@ export async function saveLogoToFirestore(logoUrl: string) {
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return resolvedUrl;
     } else {
       const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
       for (let i = 0; i < numChunks; i++) {
@@ -393,12 +404,88 @@ export async function saveLogoToFirestore(logoUrl: string) {
         owner: 'philipophitial1@gmail.com',
         updatedAt: new Date().toISOString()
       }, { merge: true });
+      return 'stored_in_google_cloud';
     }
-    console.log('School logo successfully synced to Google Cloud Storage & Firebase.');
   } catch (e) {
     if (!handleQuotaError(e)) {
       console.warn('Logo image storage note:', e);
     }
+    return logoUrl.startsWith('data:') ? 'stored_in_google_cloud' : logoUrl;
+  }
+}
+
+// Stores Homepage Hero Background Image in Google Cloud Storage (with Firestore fallback)
+export async function saveHeroBackgroundToFirestore(imageUrl: string): Promise<string | null> {
+  if (!imageUrl || imageUrl === 'stored_in_google_cloud') return null;
+  if (isQuotaExhausted) return imageUrl.startsWith('data:') ? 'stored_in_google_cloud' : imageUrl;
+  try {
+    let resolvedUrl = imageUrl;
+    if (imageUrl.startsWith('data:')) {
+      const gcsUrl = await uploadMediaToGoogleCloudStorage(`schools/${SCHOOL_DOC_ID}/media/hero_bg`, imageUrl);
+      if (gcsUrl) resolvedUrl = gcsUrl;
+    }
+
+    if (resolvedUrl.length <= CHUNK_SIZE) {
+      await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'hero_bg'), {
+        imageUrl: resolvedUrl,
+        numChunks: 0,
+        owner: 'philipophitial1@gmail.com',
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      return resolvedUrl;
+    } else {
+      const numChunks = Math.ceil(resolvedUrl.length / CHUNK_SIZE);
+      for (let i = 0; i < numChunks; i++) {
+        const chunk = resolvedUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'hero_bg_chunks', String(i)), {
+          index: i,
+          chunk,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      }
+      await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'hero_bg'), {
+        numChunks,
+        totalLength: resolvedUrl.length,
+        owner: 'philipophitial1@gmail.com',
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      return 'stored_in_google_cloud';
+    }
+  } catch (e) {
+    if (!handleQuotaError(e)) {
+      console.warn('Hero background storage note:', e);
+    }
+    return imageUrl.startsWith('data:') ? 'stored_in_google_cloud' : imageUrl;
+  }
+}
+
+// Loads and reassembles Homepage Hero Background from Google Cloud Firestore
+export async function loadHeroBackgroundFromFirestore(): Promise<string | null> {
+  if (getIsQuotaExhausted()) return null;
+  try {
+    const snap = await getDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'hero_bg'));
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    if (!data) return null;
+    if (!data.numChunks || data.numChunks === 0) {
+      return data.imageUrl || null;
+    }
+    const chunksSnap = await getDocs(collection(db, 'schools', SCHOOL_DOC_ID, 'hero_bg_chunks'));
+    const chunkMap: Record<number, string> = {};
+    chunksSnap.forEach(c => {
+      const d = c.data();
+      if (d && typeof d.index === 'number' && d.chunk) {
+        chunkMap[d.index] = d.chunk;
+      }
+    });
+    let full = '';
+    for (let i = 0; i < data.numChunks; i++) {
+      if (chunkMap[i]) full += chunkMap[i];
+    }
+    return full || null;
+  } catch (e) {
+    console.warn('Error loading hero background from cloud:', e);
+    return null;
   }
 }
 
@@ -491,27 +578,60 @@ export async function saveSchoolDataToFirebase(data: {
   }
 
   try {
-    // 1. Prepare safe anthem with audio stored for seamless playback across users
+    // 1. Offload oversized data URLs from main document into Google Cloud Storage / chunked media docs
+    // so schools/ghanata_shs_main ALWAYS remains safely under Firestore's 1MB document limit.
     let safeAnthem = data.schoolInfo?.anthem ? { ...data.schoolInfo.anthem } : null;
-    if (safeAnthem?.audioUrl && !safeAnthem.audioUrl.startsWith('/') && !safeAnthem.audioUrl.startsWith('stored_in_google_cloud')) {
-      await saveAudioToFirestore(safeAnthem.audioUrl, safeAnthem.audioFileName);
+    if (safeAnthem?.audioUrl && safeAnthem.audioUrl !== 'stored_in_google_cloud' && (safeAnthem.audioUrl.startsWith('data:') || !safeAnthem.audioUrl.startsWith('/'))) {
+      const savedAudioRef = await saveAudioToFirestore(safeAnthem.audioUrl, safeAnthem.audioFileName);
+      if (savedAudioRef) {
+        safeAnthem.audioUrl = savedAudioRef.startsWith('data:') ? 'stored_in_google_cloud' : savedAudioRef;
+      }
     }
 
-    // 2. Prepare logo: if data URL or custom upload, store in dedicated logo media chunks
-    if (data.schoolInfo?.logoUrl && (data.schoolInfo.logoUrl.startsWith('data:') || data.schoolInfo.logoUrl.length > 500)) {
-      await saveLogoToFirestore(data.schoolInfo.logoUrl);
+    let safeLogoUrl = data.schoolInfo?.logoUrl;
+    if (safeLogoUrl && (safeLogoUrl.startsWith('data:') || safeLogoUrl.length > 500)) {
+      const savedLogoRef = await saveLogoToFirestore(safeLogoUrl);
+      if (savedLogoRef) {
+        safeLogoUrl = savedLogoRef.startsWith('data:') ? 'stored_in_google_cloud' : savedLogoRef;
+      }
+    }
+
+    let safeHero = data.schoolInfo?.hero ? { ...data.schoolInfo.hero } : undefined;
+    if (safeHero?.backgroundImageUrl && (safeHero.backgroundImageUrl.startsWith('data:') || safeHero.backgroundImageUrl.length > 500)) {
+      const savedHeroRef = await saveHeroBackgroundToFirestore(safeHero.backgroundImageUrl);
+      if (savedHeroRef) {
+        safeHero.backgroundImageUrl = savedHeroRef.startsWith('data:') ? 'stored_in_google_cloud' : savedHeroRef;
+      }
+    }
+
+    let safeFounder = data.founder ? { ...data.founder } : null;
+    if (safeFounder?.imageUrl && (safeFounder.imageUrl.startsWith('data:') || safeFounder.imageUrl.length > 500)) {
+      const savedFounderRef = await saveFounderImageToFirestore(safeFounder.imageUrl);
+      if (savedFounderRef) {
+        safeFounder.imageUrl = savedFounderRef.startsWith('data:') ? 'stored_in_google_cloud' : savedFounderRef;
+      }
+    }
+
+    let safeHeadTeacher = data.headTeacher ? { ...data.headTeacher } : null;
+    if (safeHeadTeacher?.imageUrl && (safeHeadTeacher.imageUrl.startsWith('data:') || safeHeadTeacher.imageUrl.length > 500)) {
+      const savedHtRef = await saveHeadTeacherImageToFirestore(safeHeadTeacher.imageUrl);
+      if (savedHtRef) {
+        safeHeadTeacher.imageUrl = savedHtRef.startsWith('data:') ? 'stored_in_google_cloud' : savedHtRef;
+      }
     }
 
     const schoolInfoToSave = {
       ...data.schoolInfo,
+      ...(safeLogoUrl !== undefined ? { logoUrl: safeLogoUrl } : {}),
+      ...(safeHero ? { hero: safeHero } : {}),
       ...(safeAnthem ? { anthem: safeAnthem } : {})
     };
 
     const sanitizedSchoolData = sanitizeForFirestore({
       owner: 'philipophitial1@gmail.com',
       schoolInfo: schoolInfoToSave,
-      founder: data.founder,
-      headTeacher: data.headTeacher,
+      founder: safeFounder,
+      headTeacher: safeHeadTeacher,
       contactInfo: data.contactInfo,
       fanfare: safeAnthem,
       students: data.students || null,
@@ -571,6 +691,18 @@ export async function loadSchoolDataFromFirebase() {
       if (restoredLogo) {
         if (!schoolInfo) schoolInfo = {};
         schoolInfo.logoUrl = restoredLogo;
+      }
+    } catch {
+      // ignore
+    }
+
+    // Restore dedicated media/hero_bg if available
+    try {
+      const restoredHeroBg = await loadHeroBackgroundFromFirestore();
+      if (restoredHeroBg) {
+        if (!schoolInfo) schoolInfo = {};
+        if (!schoolInfo.hero) schoolInfo.hero = {};
+        schoolInfo.hero.backgroundImageUrl = restoredHeroBg;
       }
     } catch {
       // ignore
@@ -650,6 +782,7 @@ export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; f
 
   let unsubDoc: (() => void) | null = null;
   let unsubLogo: (() => void) | null = null;
+  let unsubHeroBg: (() => void) | null = null;
   let unsubFounderImage: (() => void) | null = null;
   let unsubHeadTeacherImage: (() => void) | null = null;
   let unsubAnthem: (() => void) | null = null;
@@ -657,6 +790,7 @@ export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; f
   const cleanupAll = () => {
     if (unsubDoc) { unsubDoc(); unsubDoc = null; }
     if (unsubLogo) { unsubLogo(); unsubLogo = null; }
+    if (unsubHeroBg) { unsubHeroBg(); unsubHeroBg = null; }
     if (unsubFounderImage) { unsubFounderImage(); unsubFounderImage = null; }
     if (unsubHeadTeacherImage) { unsubHeadTeacherImage(); unsubHeadTeacherImage = null; }
     if (unsubAnthem) { unsubAnthem(); unsubAnthem = null; }
@@ -706,14 +840,30 @@ export function subscribeToSchoolData(onDataUpdate: (data: { schoolInfo?: any; f
     }, handleErr);
 
     // 2. Listen to dedicated media/logo document
-    unsubLogo = onSnapshot(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'logo'), (logoSnap) => {
-      if (logoSnap.exists()) {
-        const logoData = logoSnap.data();
-        if (logoData?.logoUrl) {
+    unsubLogo = onSnapshot(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'logo'), async () => {
+      try {
+        const logoImg = await loadLogoFromFirestore();
+        if (logoImg) {
           onDataUpdate({
-            schoolInfo: { logoUrl: logoData.logoUrl }
+            schoolInfo: { logoUrl: logoImg }
           });
         }
+      } catch (err) {
+        handleErr(err);
+      }
+    }, handleErr);
+
+    // 2b. Listen to dedicated media/hero_bg document
+    unsubHeroBg = onSnapshot(doc(db, 'schools', SCHOOL_DOC_ID, 'media', 'hero_bg'), async () => {
+      try {
+        const heroBgImg = await loadHeroBackgroundFromFirestore();
+        if (heroBgImg) {
+          onDataUpdate({
+            schoolInfo: { hero: { backgroundImageUrl: heroBgImg } }
+          });
+        }
+      } catch (err) {
+        handleErr(err);
       }
     }, handleErr);
 

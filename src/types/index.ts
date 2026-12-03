@@ -87,6 +87,7 @@ export interface HeadTeacherProfile {
   email: string;
   phone: string;
   signatureUrl?: string;
+  priorities?: string[];
 }
 
 export interface FounderProfile {
@@ -110,6 +111,61 @@ export interface CourseConfig {
   classCount: number;
   coreSubjects: string[];
   defaultElectives: string[];
+}
+
+export interface HeroConfig {
+  backgroundImageUrl: string;
+  badgeCategory: string;
+  headlineLine1: string;
+  headlineLine2: string;
+  introText: string;
+  stat1Value: string;
+  stat1Label: string;
+  stat2Value: string;
+  stat2Label: string;
+  stat3Value: string;
+  stat3Label: string;
+  overlayBlur?: 'none' | 'sm' | 'md';
+  overlayOpacity?: 'light' | 'medium' | 'dark';
+}
+
+export interface TimelineMilestone {
+  year: string;
+  title: string;
+  detail: string;
+}
+
+export interface HistoricalMarker {
+  label: string;
+  val: string;
+}
+
+export interface AcademicProgramItem {
+  id: string;
+  title: string;
+  classRange: string;
+  classes: string[];
+  description: string;
+  coreSubjects: string[];
+  electives: string[];
+  careers: string;
+}
+
+export interface HouseItem {
+  name: string;
+  houseNumber: number;
+  color: string;
+  badgeColor: string;
+  textColor: string;
+  description: string;
+  motto: string;
+  colorName: string;
+}
+
+export interface PtaExecutiveItem {
+  portfolio: string;
+  title: string;
+  desc: string;
 }
 
 export interface SchoolInformation {
@@ -150,4 +206,13 @@ export interface SchoolInformation {
   logoUrl?: string;
   coreValues: string[];
   customCourseConfigs?: Record<string, CourseConfig>;
+  hero?: HeroConfig;
+  timelineMilestones?: TimelineMilestone[];
+  historicalMarkers?: HistoricalMarker[];
+  geographicalQuote?: string;
+  academicPrograms?: AcademicProgramItem[];
+  houses?: HouseItem[];
+  ptaExecutives?: PtaExecutiveItem[];
+  accreditation?: string;
 }
+

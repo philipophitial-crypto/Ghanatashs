@@ -13,8 +13,14 @@ import {
 import { PtaNotice } from '../types';
 import { PerspectiveSection, Reveal3D, Tilt3DCard } from './Motion3D';
 
+import { DEFAULT_SCHOOL_INFO } from '../data/defaultData';
+
 export const PtaPage: React.FC = () => {
-  const { ptaNotices } = useSchool();
+  const { ptaNotices, schoolInfo } = useSchool();
+  const executivesList =
+    schoolInfo.ptaExecutives && schoolInfo.ptaExecutives.length > 0
+      ? schoolInfo.ptaExecutives
+      : DEFAULT_SCHOOL_INFO.ptaExecutives!;
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNotice, setSelectedNotice] = useState<PtaNotice | null>(null);
@@ -224,12 +230,7 @@ export const PtaPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { portfolio: 'Executive Portfolio', title: 'Office of the PTA Chairman', desc: 'Representative of Parent Body' },
-                { portfolio: 'Executive Portfolio', title: 'Office of the PTA Vice-Chairperson', desc: 'Welfare & Boarding Oversight' },
-                { portfolio: 'Executive Portfolio', title: 'Office of the PTA Financial Secretary', desc: 'Audit & Treasury Records' },
-                { portfolio: 'Ex-Officio Portfolio', title: 'Office of the Headmaster', desc: 'Liaison to Ghana Education Service' },
-              ].map((officer, i) => (
+              {executivesList.map((officer, i) => (
                 <Tilt3DCard key={i} maxTilt={6} glowColor="rgba(234, 179, 8, 0.14)" className="rounded-xl">
                   <div className="bg-stone-50 hover:bg-white p-4 rounded-xl border border-stone-200 transition-colors h-full">
                     <span className="text-[10px] font-bold text-yellow-900 uppercase">{officer.portfolio}</span>

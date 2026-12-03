@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { useSchool } from '../context/SchoolContext';
+import { DEFAULT_SCHOOL_INFO } from '../data/defaultData';
 import { SchoolCrest } from './SchoolCrest';
 import { Landmark, Calendar, MapPin, CheckCircle } from 'lucide-react';
 import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard } from './Motion3D';
@@ -8,33 +9,18 @@ import { PerspectiveSection, ParallaxLayer, Reveal3D, Tilt3DCard } from './Motio
 export const BriefHistory: React.FC = () => {
   const { schoolInfo } = useSchool();
 
-  const timelineMilestones = [
-    {
-      year: '1936',
-      title: 'Founding at Adidome (Volta Region)',
-      detail: 'Rev. Emmanuel Osabutey-Aguedze established "Gold Coast Sub-Senior College" on February 2, 1936 to expand secondary schooling to underprivileged Gold Coast youth.'
-    },
-    {
-      year: '1940s',
-      title: 'Growth & Relocation to Koforidua',
-      detail: 'To accommodate expanding student enrollment and access higher academic opportunities, the college briefly relocated to Koforidua.'
-    },
-    {
-      year: '1957',
-      title: 'Permanent Home in Dodowa',
-      detail: 'In the historic year of Ghana’s independence, the school settled permanently on its vast, scenic campus in Dodowa, Shai-Osudoku District, under the majestic Shai Hills.'
-    },
-    {
-      year: 'Post-1957',
-      title: 'Christened "Ghanata Senior High School"',
-      detail: 'Renamed "Ghanata" in honor of the ancient Ghana Empire and the newly sovereign Ghanaian republic, adopting the Latin motto "Carpe Diem".'
-    },
-    {
-      year: 'Modern Era',
-      title: 'Category A Excellence & Co-Education',
-      detail: 'Now recognized as one of Greater Accra’s premier Category A co-educational high schools, excelling in WASSCE, NSMQ, sports, debate, and producing national icons.'
-    }
-  ];
+  const timelineMilestones =
+    schoolInfo.timelineMilestones && schoolInfo.timelineMilestones.length > 0
+      ? schoolInfo.timelineMilestones
+      : DEFAULT_SCHOOL_INFO.timelineMilestones!;
+
+  const historicalMarkers =
+    schoolInfo.historicalMarkers && schoolInfo.historicalMarkers.length > 0
+      ? schoolInfo.historicalMarkers
+      : DEFAULT_SCHOOL_INFO.historicalMarkers!;
+
+  const geographicalQuote =
+    schoolInfo.geographicalQuote || DEFAULT_SCHOOL_INFO.geographicalQuote!;
 
   return (
     <section id="history-section" className="py-20 bg-white relative overflow-hidden">
@@ -87,12 +73,7 @@ export const BriefHistory: React.FC = () => {
                     Key Historical Markers:
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    {[
-                      { label: 'Original Name:', val: 'Gold Coast Sub-Senior College' },
-                      { label: 'Founding Date:', val: 'February 2, 1936' },
-                      { label: 'Permanent Relocation:', val: 'Dodowa, Shai-Osudoku (1957)' },
-                      { label: 'Institution Category:', val: 'Category A Co-Educational' },
-                    ].map((marker, mIdx) => (
+                    {historicalMarkers.map((marker, mIdx) => (
                       <motion.div
                         key={mIdx}
                         whileHover={{ y: -2, scale: 1.01 }}
@@ -153,7 +134,7 @@ export const BriefHistory: React.FC = () => {
                       <div className="flex items-start gap-2.5">
                         <MapPin className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
                         <p className="text-xs text-amber-950 italic font-academic">
-                          "Nestled peacefully beneath the historic Shai Hills, Dodowa provides the ideal, tranquil academic sanctuary where the Ghanata spirit thrives."
+                          "{geographicalQuote}"
                         </p>
                       </div>
                     </div>

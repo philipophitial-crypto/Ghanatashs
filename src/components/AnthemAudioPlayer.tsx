@@ -38,6 +38,7 @@ export const AnthemAudioPlayer: React.FC = () => {
       ? customAudioUrl
       : OFFICIAL_ANTHEM_URL
   );
+  const [playableSrc, setPlayableSrc] = useState<string>(OFFICIAL_ANTHEM_URL);
 
   const isCustomAudio = Boolean(
     (customAudioUrl &&
@@ -52,6 +53,36 @@ export const AnthemAudioPlayer: React.FC = () => {
       !audioSrc.startsWith('/assets/'))
   );
 
+  // Convert large base64 data URLs to Blob URLs so HTML5 audio plays & seeks smoothly across all browsers
+  useEffect(() => {
+    let createdObjectUrl: string | null = null;
+    if (audioSrc && audioSrc.startsWith('data:')) {
+      try {
+        const [header, base64Data] = audioSrc.split(',');
+        const mimeMatch = header.match(/data:([^;]+)/);
+        const mime = mimeMatch ? mimeMatch[1] : 'audio/mpeg';
+        const byteChars = atob(base64Data);
+        const byteNumbers = new Uint8Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const blob = new Blob([byteNumbers], { type: mime });
+        createdObjectUrl = URL.createObjectURL(blob);
+        setPlayableSrc(createdObjectUrl);
+      } catch {
+        setPlayableSrc(audioSrc);
+      }
+    } else {
+      setPlayableSrc(audioSrc || OFFICIAL_ANTHEM_URL);
+    }
+
+    return () => {
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
+    };
+  }, [audioSrc]);
+
   useEffect(() => {
     let isMounted = true;
     const resolveAudioSrc = async () => {
@@ -64,7 +95,6 @@ export const AnthemAudioPlayer: React.FC = () => {
       ) {
         if (isMounted) {
           setAudioSrc(customAudioUrl);
-          if (audioRef.current) audioRef.current.load();
         }
         return;
       }
@@ -75,11 +105,10 @@ export const AnthemAudioPlayer: React.FC = () => {
         if (
           cached &&
           cached !== 'stored_in_google_cloud' &&
-          (cached.startsWith('data:') || cached.startsWith('http'))
+          (cached.startsWith('data:') || cached.startsWith('http') || cached.startsWith('/assets/'))
         ) {
           if (isMounted) {
             setAudioSrc(cached);
-            if (audioRef.current) audioRef.current.load();
           }
           return;
         }
@@ -94,7 +123,6 @@ export const AnthemAudioPlayer: React.FC = () => {
             const res = await loadAudioFromFirestore();
             if (res?.audioUrl && isMounted) {
               setAudioSrc(res.audioUrl);
-              if (audioRef.current) audioRef.current.load();
               return;
             }
           }
@@ -105,13 +133,18 @@ export const AnthemAudioPlayer: React.FC = () => {
 
       if (isMounted) {
         setAudioSrc(OFFICIAL_ANTHEM_URL);
-        if (audioRef.current) audioRef.current.load();
       }
     };
 
     resolveAudioSrc();
     return () => { isMounted = false; };
   }, [customAudioUrl]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.load();
+    }
+  }, [playableSrc]);
 
   const togglePlay = () => {
     if (!audioRef.current) return;
@@ -122,15 +155,16 @@ export const AnthemAudioPlayer: React.FC = () => {
       audioRef.current.play().then(() => {
         setIsPlaying(true);
       }).catch(() => {
-        // Fallback to synthesizing directly via blob if default file fails
-        if (!isCustomAudio) {
+        // Fallback to official MP3 or synthesized fanfare if track fails
+        if (playableSrc !== OFFICIAL_ANTHEM_URL && audioRef.current) {
+          setAudioSrc(OFFICIAL_ANTHEM_URL);
+        } else {
           try {
             const blob = createCeremonialFanfareWavBlob();
             const url = URL.createObjectURL(blob);
             if (audioRef.current) {
               audioRef.current.src = url;
-              audioRef.current.play();
-              setIsPlaying(true);
+              audioRef.current.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
             }
           } catch (err) {
             console.error('Audio play error', err);
@@ -189,9 +223,10 @@ export const AnthemAudioPlayer: React.FC = () => {
   };
 
   const handleDownload = () => {
-    if (audioSrc && audioSrc !== '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav') {
+    const downloadUrl = playableSrc || audioSrc;
+    if (downloadUrl && downloadUrl !== '/audio/Ghanata_Senior_High_School_Anthem_Fanfare.wav') {
       const a = document.createElement('a');
-      a.href = audioSrc;
+      a.href = downloadUrl;
       a.download = audioFileName || OFFICIAL_ANTHEM_FILENAME;
       document.body.appendChild(a);
       a.click();
@@ -215,7 +250,7 @@ export const AnthemAudioPlayer: React.FC = () => {
     <div className="w-full bg-stone-900/90 backdrop-blur-md rounded-2xl border border-yellow-500/30 p-5 sm:p-7 shadow-2xl text-white">
       <audio
         ref={audioRef}
-        src={audioSrc}
+        src={playableSrc}
         preload="auto"
         onTimeUpdate={handleTimeUpdate}
         onCanPlay={() => {
@@ -226,6 +261,12 @@ export const AnthemAudioPlayer: React.FC = () => {
         onEnded={() => {
           setIsPlaying(false);
           setCurrentTime(0);
+        }}
+        onError={() => {
+          if (audioSrc !== OFFICIAL_ANTHEM_URL) {
+            setAudioSrc(OFFICIAL_ANTHEM_URL);
+            setIsPlaying(false);
+          }
         }}
         onLoadedMetadata={() => {
           if (audioRef.current?.duration && !isNaN(audioRef.current.duration)) {

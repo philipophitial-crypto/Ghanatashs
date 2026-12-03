@@ -43,15 +43,38 @@ import {
   Eye,
   CheckCheck,
   CheckCircle2,
-  Activity
+  Activity,
+  Home,
+  Layers,
+  Sliders
 } from 'lucide-react';
-import { HeadTeacherProfile, StudentResult, SubjectScore, PtaNotice, FounderProfile } from '../types';
-import { DEFAULT_FOUNDER, DEFAULT_SCHOOL_INFO, DEFAULT_HEADTEACHER } from '../data/defaultData';
+import {
+  HeadTeacherProfile,
+  StudentResult,
+  SubjectScore,
+  PtaNotice,
+  FounderProfile,
+  HeroConfig,
+  TimelineMilestone,
+  HistoricalMarker,
+  AcademicProgramItem,
+  HouseItem,
+  PtaExecutiveItem
+} from '../types';
+import {
+  DEFAULT_FOUNDER,
+  DEFAULT_SCHOOL_INFO,
+  DEFAULT_HEADTEACHER,
+  ACADEMIC_PROGRAMS,
+  HOUSES_DATA,
+  COURSE_CONFIGS
+} from '../data/defaultData';
 import { compressImage } from '../utils/imageCompressor';
 import { 
   saveFounderImageToFirestore, 
   saveHeadTeacherImageToFirestore,
   saveLogoToFirestore,
+  saveHeroBackgroundToFirestore,
   saveAudioToFirestore,
   testFirebaseConnection
 } from '../services/firebaseClient';
@@ -119,12 +142,14 @@ export const DeveloperPortal: React.FC = () => {
 
   // Developer tabs
   type DevTab = 
+    | 'hero'
     | 'contact-info'
     | 'founder'
     | 'anthem'
     | 'headteacher'
     | 'school-identity'
     | 'history'
+    | 'programs-houses'
     | 'students'
     | 'pta-manager'
     | 'teacher-password'
@@ -132,7 +157,7 @@ export const DeveloperPortal: React.FC = () => {
     | 'courses-classes'
     | 'batch-promotions';
 
-  const [activeTab, setActiveDevTab] = useState<DevTab>('contact-info');
+  const [activeTab, setActiveDevTab] = useState<DevTab>('hero');
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
   // System Changes Tracking and Live Indicator State
@@ -151,14 +176,16 @@ export const DeveloperPortal: React.FC = () => {
 
   const getSectionTitle = (tab: DevTab): string => {
     switch (tab) {
+      case 'hero': return 'Homepage & Hero Banner';
       case 'contact-info': return 'Contact & Secretariat';
       case 'founder': return 'Founder & Image Upload';
       case 'anthem': return 'Anthem & Ceremonial Fanfare';
       case 'headteacher': return 'Current Head Teacher';
       case 'school-identity': return 'School Identity & Motto';
-      case 'history': return 'Brief History Narrative';
+      case 'history': return 'Brief History & Milestones';
+      case 'programs-houses': return 'Academic Programs & Houses';
       case 'students': return 'Students Results';
-      case 'pta-manager': return 'PTA Announcements';
+      case 'pta-manager': return 'PTA Announcements & Council';
       case 'teacher-password': return 'Teacher Password';
       case 'firebase-sync': return 'Cloud Storage Sync';
       case 'courses-classes': return 'Courses & Classes';
@@ -264,8 +291,19 @@ export const DeveloperPortal: React.FC = () => {
     mission: schoolInfo.mission,
     category: schoolInfo.category,
     established: schoolInfo.established,
+    accreditation: schoolInfo.accreditation || DEFAULT_SCHOOL_INFO.accreditation || '',
     coreValues: [...schoolInfo.coreValues]
   });
+
+  // Homepage Hero Banner state
+  const [heroForm, setHeroForm] = useState<HeroConfig>(() => ({
+    ...DEFAULT_SCHOOL_INFO.hero!,
+    ...(schoolInfo.hero || {}),
+    backgroundImageUrl:
+      schoolInfo.hero?.backgroundImageUrl && schoolInfo.hero.backgroundImageUrl !== 'stored_in_google_cloud'
+        ? schoolInfo.hero.backgroundImageUrl
+        : DEFAULT_SCHOOL_INFO.hero!.backgroundImageUrl
+  }));
 
   React.useEffect(() => {
     const rawLogo = schoolInfo.logoUrl;
@@ -279,6 +317,19 @@ export const DeveloperPortal: React.FC = () => {
       });
     }
   }, [schoolInfo.logoUrl]);
+
+  React.useEffect(() => {
+    const rawBg = schoolInfo.hero?.backgroundImageUrl;
+    if (rawBg && rawBg !== 'stored_in_google_cloud') {
+      setHeroForm(prev => ({ ...prev, ...(schoolInfo.hero || {}), backgroundImageUrl: rawBg }));
+    } else {
+      getPersistentMedia('hero_bg').then(cached => {
+        if (cached && cached !== 'stored_in_google_cloud') {
+          setHeroForm(prev => ({ ...prev, backgroundImageUrl: cached }));
+        }
+      });
+    }
+  }, [schoolInfo.hero]);
 
   // Contact Information form state
   const [contactForm, setContactForm] = useState({
@@ -321,21 +372,45 @@ export const DeveloperPortal: React.FC = () => {
 
   // History form state
   const [historyForm, setHistoryForm] = useState<string[]>([...schoolInfo.briefHistory]);
+  const [milestonesForm, setMilestonesForm] = useState<TimelineMilestone[]>(
+    () => schoolInfo.timelineMilestones?.length ? [...schoolInfo.timelineMilestones] : [...DEFAULT_SCHOOL_INFO.timelineMilestones!]
+  );
+  const [markersForm, setMarkersForm] = useState<HistoricalMarker[]>(
+    () => schoolInfo.historicalMarkers?.length ? [...schoolInfo.historicalMarkers] : [...DEFAULT_SCHOOL_INFO.historicalMarkers!]
+  );
+  const [geoQuoteForm, setGeoQuoteForm] = useState<string>(
+    () => schoolInfo.geographicalQuote || DEFAULT_SCHOOL_INFO.geographicalQuote || ''
+  );
+
+  // Academic Programs & Houses state
+  const [programsForm, setProgramsForm] = useState<AcademicProgramItem[]>(
+    () => schoolInfo.academicPrograms?.length ? [...schoolInfo.academicPrograms] : [...ACADEMIC_PROGRAMS]
+  );
+  const [housesForm, setHousesForm] = useState<HouseItem[]>(
+    () => schoolInfo.houses?.length ? [...schoolInfo.houses] : [...HOUSES_DATA]
+  );
+
+  // PTA Executive Council state
+  const [ptaExecsForm, setPtaExecsForm] = useState<PtaExecutiveItem[]>(
+    () => schoolInfo.ptaExecutives?.length ? [...schoolInfo.ptaExecutives] : [...DEFAULT_SCHOOL_INFO.ptaExecutives!]
+  );
 
   // Anthem & Ceremonial Fanfare form state
+  const OFFICIAL_ANTHEM_MP3 = '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3';
   const [anthemForm, setAnthemForm] = useState({
     title: schoolInfo.anthem?.title || 'Official Ghanata School Anthem',
     stanzasText: (schoolInfo.anthem?.stanzas || []).join('\n\n'),
-    audioUrl: (schoolInfo.anthem?.audioUrl && schoolInfo.anthem.audioUrl !== 'stored_in_google_cloud') ? schoolInfo.anthem.audioUrl : '',
-    audioFileName: schoolInfo.anthem?.audioFileName || '',
+    audioUrl: (schoolInfo.anthem?.audioUrl && schoolInfo.anthem.audioUrl !== 'stored_in_google_cloud') ? schoolInfo.anthem.audioUrl : OFFICIAL_ANTHEM_MP3,
+    audioFileName: schoolInfo.anthem?.audioFileName || 'Ghanata_Senior_High_School_Anthem_53734867.mp3',
     customFanfareNote: schoolInfo.anthem?.customFanfareNote || ''
   });
   const [isAnthemAudioPlaying, setIsAnthemAudioPlaying] = useState(false);
+  const [portalPlayableSrc, setPortalPlayableSrc] = useState<string>(OFFICIAL_ANTHEM_MP3);
   const portalAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const rawUrl = schoolInfo.anthem?.audioUrl;
-    if (rawUrl && rawUrl.length > 50 && rawUrl !== 'stored_in_google_cloud') {
+    if (rawUrl && rawUrl !== 'stored_in_google_cloud') {
       setAnthemForm(prev => ({
         ...prev,
         title: schoolInfo.anthem?.title || prev.title,
@@ -349,12 +424,49 @@ export const DeveloperPortal: React.FC = () => {
           ...prev,
           title: schoolInfo.anthem?.title || prev.title,
           stanzasText: (schoolInfo.anthem?.stanzas || []).join('\n\n'),
-          audioUrl: (cached && cached !== 'stored_in_google_cloud') ? cached : '',
+          audioUrl: (cached && cached !== 'stored_in_google_cloud') ? cached : OFFICIAL_ANTHEM_MP3,
           audioFileName: schoolInfo.anthem?.audioFileName || prev.audioFileName
         }));
       });
     }
   }, [schoolInfo.anthem]);
+
+  // Convert large base64 data URLs to Blob ObjectURLs so in-portal preview & download never fail
+  useEffect(() => {
+    let createdObjectUrl: string | null = null;
+    const raw = anthemForm.audioUrl;
+    if (raw && raw.startsWith('data:')) {
+      try {
+        const [header, base64Data] = raw.split(',');
+        const mimeMatch = header.match(/data:([^;]+)/);
+        const mime = mimeMatch ? mimeMatch[1] : 'audio/mpeg';
+        const byteChars = atob(base64Data);
+        const byteNumbers = new Uint8Array(byteChars.length);
+        for (let i = 0; i < byteChars.length; i++) {
+          byteNumbers[i] = byteChars.charCodeAt(i);
+        }
+        const blob = new Blob([byteNumbers], { type: mime });
+        createdObjectUrl = URL.createObjectURL(blob);
+        setPortalPlayableSrc(createdObjectUrl);
+      } catch {
+        setPortalPlayableSrc(raw);
+      }
+    } else {
+      setPortalPlayableSrc(raw && raw !== 'stored_in_google_cloud' ? raw : OFFICIAL_ANTHEM_MP3);
+    }
+
+    return () => {
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
+    };
+  }, [anthemForm.audioUrl]);
+
+  useEffect(() => {
+    if (portalAudioRef.current) {
+      portalAudioRef.current.load();
+    }
+  }, [portalPlayableSrc]);
 
   // Student creation state
   const [isAddingStudent, setIsAddingStudent] = useState(false);
@@ -445,6 +557,60 @@ export const DeveloperPortal: React.FC = () => {
     showToast('Reset contact information to school secretariat defaults.');
   };
 
+  // Hero Banner handlers
+  const handleHeroChange = (field: keyof HeroConfig, val: unknown) => {
+    const updated = { ...heroForm, [field]: val };
+    setHeroForm(updated);
+    registerChange('hero', `Hero field '${String(field)}' modified`);
+    if (realTimeSync) {
+      updateSchoolInfo({ hero: updated });
+    }
+  };
+
+  const handleHeroBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      showToast('Optimizing and saving homepage background image...');
+      const compressed = await compressImage(file, 1400, 0.85);
+      const updatedHero = { ...heroForm, backgroundImageUrl: compressed };
+      setHeroForm(updatedHero);
+      updateSchoolInfo({ hero: updatedHero });
+      registerChange('hero', 'New homepage background image uploaded');
+      await setPersistentMedia('hero_bg', compressed);
+      await saveHeroBackgroundToFirestore(compressed);
+      await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, hero: updatedHero } });
+      showToast('Homepage background image uploaded and broadcast live!');
+    } catch (err) {
+      console.error('Hero image upload error:', err);
+      showToast('Failed to process background image. Please try another image.');
+    }
+  };
+
+  const handleSaveHero = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const updatedSchoolInfo = { ...schoolInfo, hero: heroForm };
+    updateSchoolInfo({ hero: heroForm });
+    registerChange('hero', 'Homepage hero banner saved live');
+    if (heroForm.backgroundImageUrl) {
+      await setPersistentMedia('hero_bg', heroForm.backgroundImageUrl);
+      await saveHeroBackgroundToFirestore(heroForm.backgroundImageUrl);
+    }
+    await syncToFirebaseAccount({ schoolInfo: updatedSchoolInfo });
+    showToast('Homepage background, overlay clarity, headlines, and stats saved live!');
+  };
+
+  const handleResetHero = async () => {
+    const defHero = { ...DEFAULT_SCHOOL_INFO.hero! };
+    setHeroForm(defHero);
+    updateSchoolInfo({ hero: defHero });
+    registerChange('hero', 'Homepage hero banner reset to defaults');
+    await removePersistentMedia('hero_bg');
+    await saveHeroBackgroundToFirestore(defHero.backgroundImageUrl);
+    await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, hero: defHero } });
+    showToast('Reset homepage hero banner to official defaults.');
+  };
+
   // Real-time helper: sync School Identity & Philosophy
   const handleIdentityChange = (field: keyof typeof identityForm, val: unknown) => {
     const updated = { ...identityForm, [field]: val };
@@ -465,7 +631,7 @@ export const DeveloperPortal: React.FC = () => {
       await saveLogoToFirestore(identityForm.logoUrl);
     }
     await syncToFirebaseAccount({ schoolInfo: updated });
-    showToast('School Crest, Motto, Vision, Mission, and Core Values updated and persisted live!');
+    showToast('School Crest, Motto, Vision, Mission, Accreditation, and Core Values updated live!');
   };
 
   const handleAddCoreValue = () => {
@@ -646,6 +812,7 @@ export const DeveloperPortal: React.FC = () => {
     registerChange('anthem', 'Official Ghanata School Anthem restored');
     await removePersistentMedia('anthem_audio');
     await removePersistentMedia('anthem_filename');
+    await saveAudioToFirestore(officialUrl, officialName);
     await syncToFirebaseAccount({ schoolInfo: updated });
     showToast('Anthem audio reset to the official Ghanata Senior High School Anthem.');
   };
@@ -684,14 +851,14 @@ export const DeveloperPortal: React.FC = () => {
       anthem: {
         title: anthemForm.title.trim() || 'Official Ghanata School Anthem',
         stanzas: stanzas.length > 0 ? stanzas : schoolInfo.anthem.stanzas,
-        audioUrl: anthemForm.audioUrl || schoolInfo.anthem?.audioUrl || undefined,
-        audioFileName: anthemForm.audioFileName || schoolInfo.anthem?.audioFileName || undefined,
+        audioUrl: anthemForm.audioUrl || schoolInfo.anthem?.audioUrl || OFFICIAL_ANTHEM_MP3,
+        audioFileName: anthemForm.audioFileName || schoolInfo.anthem?.audioFileName || 'Ghanata_Senior_High_School_Anthem_53734867.mp3',
         customFanfareNote: anthemForm.customFanfareNote || undefined
       }
     };
     updateSchoolInfo(updated);
     registerChange('anthem', 'Anthem lyrics & audio saved live');
-    if (updated.anthem.audioUrl && updated.anthem.audioUrl.startsWith('data:')) {
+    if (updated.anthem.audioUrl && updated.anthem.audioUrl !== 'stored_in_google_cloud') {
       await setPersistentMedia('anthem_audio', updated.anthem.audioUrl);
       if (updated.anthem.audioFileName) {
         await setPersistentMedia('anthem_filename', updated.anthem.audioFileName);
@@ -699,7 +866,7 @@ export const DeveloperPortal: React.FC = () => {
       await saveAudioToFirestore(updated.anthem.audioUrl, updated.anthem.audioFileName);
     }
     await syncToFirebaseAccount({ schoolInfo: updated });
-    showToast('School Anthem lyrics and ceremonial fanfare audio updated and saved live!');
+    showToast('School Anthem lyrics and audio updated and saved live!');
   };
 
   const togglePortalAudioPlay = () => {
@@ -763,11 +930,12 @@ export const DeveloperPortal: React.FC = () => {
     updateHeadTeacher(DEFAULT_HEADTEACHER);
     registerChange('headteacher', 'Reset head teacher to Madam Constance Amofa (Headmistress)');
     await removePersistentMedia('headteacher_photo');
+    await saveHeadTeacherImageToFirestore(DEFAULT_HEADTEACHER.imageUrl);
     await syncToFirebaseAccount({ headTeacher: DEFAULT_HEADTEACHER });
-    showToast('Reset head teacher profile to Madam Constance Amofa (Headmistress).');
+    showToast('Reset head teacher profile & photo to Madam Constance Amofa (Headmistress).');
   };
 
-  // Brief History updates
+  // Brief History, Timeline & Markers updates
   const handleHistoryParagraphChange = (index: number, text: string) => {
     const updated = [...historyForm];
     updated[index] = text;
@@ -798,11 +966,49 @@ export const DeveloperPortal: React.FC = () => {
     showToast('Removed history paragraph.');
   };
 
-  const handleResetHistory = () => {
+  const handleSaveAllHistory = async () => {
+    const updatedPayload = {
+      briefHistory: historyForm,
+      timelineMilestones: milestonesForm,
+      historicalMarkers: markersForm,
+      geographicalQuote: geoQuoteForm
+    };
+    updateSchoolInfo(updatedPayload);
+    registerChange('history', 'History narrative, timeline milestones, and markers saved live');
+    await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, ...updatedPayload } });
+    showToast('History narrative, timeline milestones, historical markers, and geographical note saved live!');
+  };
+
+  const handleResetHistory = async () => {
+    const defMilestones = [...DEFAULT_SCHOOL_INFO.timelineMilestones!];
+    const defMarkers = [...DEFAULT_SCHOOL_INFO.historicalMarkers!];
+    const defQuote = DEFAULT_SCHOOL_INFO.geographicalQuote || '';
     setHistoryForm([...DEFAULT_SCHOOL_INFO.briefHistory]);
-    updateSchoolInfo({ briefHistory: DEFAULT_SCHOOL_INFO.briefHistory });
+    setMilestonesForm(defMilestones);
+    setMarkersForm(defMarkers);
+    setGeoQuoteForm(defQuote);
+    const updatedPayload = {
+      briefHistory: DEFAULT_SCHOOL_INFO.briefHistory,
+      timelineMilestones: defMilestones,
+      historicalMarkers: defMarkers,
+      geographicalQuote: defQuote
+    };
+    updateSchoolInfo(updatedPayload);
     registerChange('history', 'Reset history to official archive narrative');
-    showToast('Reset school history to official archive narrative.');
+    await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, ...updatedPayload } });
+    showToast('Reset school history, timeline, and markers to official archive defaults.');
+  };
+
+  // Academic Programs & Houses save handler
+  const handleSaveProgramsAndHouses = async () => {
+    const updatedPayload = {
+      academicPrograms: programsForm,
+      houses: housesForm
+    };
+    updateSchoolInfo(updatedPayload);
+    registerChange('programs-houses', 'Academic programs & school houses updated live');
+    await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, ...updatedPayload } });
+    showToast('Academic Programs and School Houses saved live and synced to cloud!');
   };
 
   // Teacher password updates
@@ -855,10 +1061,13 @@ export const DeveloperPortal: React.FC = () => {
   };
 
   const presetHeadteacherPhotos = [
-    { label: 'Official Male Headmaster 1', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80' },
-    { label: 'Official Male Headmaster 2', url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80' },
-    { label: 'Official Female Headmistress 1', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80' },
-    { label: 'Official Female Headmistress 2', url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=800&q=80' },
+    { label: 'Official Installed Photo (Madam Constance Amofa)', url: '/assets/aistudio/InShot_20261017_013630600_c6a5bc8c.jpg' }
+  ];
+
+  const presetHeroBackgrounds = [
+    { label: 'Official 90th Anniversary Backdrop', url: '/assets/aistudio/file_0000000079a08210820b26a1c9860115_03585513.png' },
+    { label: 'Campus Entrance View', url: '/assets/aistudio/file_00000000a17882109662f81fe3c1136f_123d9b2a.png' },
+    { label: 'Campus Heritage Artwork', url: '/assets/aistudio/f0a325fae13d102749de1d365c0669dc_7d341ea2.png' }
   ];
 
   // PASSWORD GATE IF NOT AUTHENTICATED
@@ -973,6 +1182,7 @@ export const DeveloperPortal: React.FC = () => {
                 if (window.confirm('Reset all modified school records to official defaults?')) {
                   resetAllToDefaults();
                   setHtForm({ ...DEFAULT_HEADTEACHER });
+                  setHeroForm({ ...DEFAULT_SCHOOL_INFO.hero! });
                   setIdentityForm({
                     name: DEFAULT_SCHOOL_INFO.name,
                     shortName: DEFAULT_SCHOOL_INFO.shortName,
@@ -984,6 +1194,7 @@ export const DeveloperPortal: React.FC = () => {
                     mission: DEFAULT_SCHOOL_INFO.mission,
                     category: DEFAULT_SCHOOL_INFO.category,
                     established: DEFAULT_SCHOOL_INFO.established,
+                    accreditation: DEFAULT_SCHOOL_INFO.accreditation || '',
                     coreValues: [...DEFAULT_SCHOOL_INFO.coreValues]
                   });
                   setContactForm({
@@ -1002,6 +1213,19 @@ export const DeveloperPortal: React.FC = () => {
                   });
                   setFounderForm({ ...DEFAULT_FOUNDER });
                   setHistoryForm([...DEFAULT_SCHOOL_INFO.briefHistory]);
+                  setMilestonesForm([...DEFAULT_SCHOOL_INFO.timelineMilestones!]);
+                  setMarkersForm([...DEFAULT_SCHOOL_INFO.historicalMarkers!]);
+                  setGeoQuoteForm(DEFAULT_SCHOOL_INFO.geographicalQuote || '');
+                  setProgramsForm([...ACADEMIC_PROGRAMS]);
+                  setHousesForm([...HOUSES_DATA]);
+                  setPtaExecsForm([...DEFAULT_SCHOOL_INFO.ptaExecutives!]);
+                  setAnthemForm({
+                    title: DEFAULT_SCHOOL_INFO.anthem.title,
+                    stanzasText: DEFAULT_SCHOOL_INFO.anthem.stanzas.join('\n\n'),
+                    audioUrl: OFFICIAL_ANTHEM_MP3,
+                    audioFileName: DEFAULT_SCHOOL_INFO.anthem.audioFileName || 'Ghanata_Senior_High_School_Anthem_53734867.mp3',
+                    customFanfareNote: ''
+                  });
                   setNewTeacherPw('CarpeDiem1936');
                   showToast('All system records restored to official archive defaults.');
                 }
@@ -1117,6 +1341,24 @@ export const DeveloperPortal: React.FC = () => {
         <div className="flex flex-wrap gap-2 border-b border-stone-300 pb-2">
           
           <button
+            onClick={() => setActiveDevTab('hero')}
+            className={`px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
+              activeTab === 'hero'
+                ? 'bg-[#14532d] text-white shadow-xs'
+                : 'bg-white text-stone-700 hover:bg-stone-200 border border-stone-200'
+            }`}
+          >
+            <Home className="w-4 h-4 text-yellow-400" />
+            <span>Homepage &amp; Hero</span>
+            <span className="text-[10px] bg-yellow-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">Live</span>
+            {modifiedTabs['hero'] && (
+              <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
+                {modifiedTabs['hero'].count}
+              </span>
+            )}
+          </button>
+
+          <button
             onClick={() => setActiveDevTab('contact-info')}
             className={`px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
               activeTab === 'contact-info'
@@ -1215,6 +1457,23 @@ export const DeveloperPortal: React.FC = () => {
             {modifiedTabs['history'] && (
               <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
                 {modifiedTabs['history'].count}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setActiveDevTab('programs-houses')}
+            className={`px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
+              activeTab === 'programs-houses'
+                ? 'bg-[#14532d] text-white shadow-xs'
+                : 'bg-white text-stone-700 hover:bg-stone-200 border border-stone-200'
+            }`}
+          >
+            <Layers className="w-4 h-4 text-emerald-600" />
+            <span>Programs &amp; Houses</span>
+            {modifiedTabs['programs-houses'] && (
+              <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
+                {modifiedTabs['programs-houses'].count}
               </span>
             )}
           </button>
@@ -1320,6 +1579,274 @@ export const DeveloperPortal: React.FC = () => {
           </button>
 
         </div>
+
+        {/* TAB 0: HOMEPAGE & HERO BANNER EDITOR */}
+        {activeTab === 'hero' && (
+          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
+            <div className="border-b border-stone-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold text-yellow-900 uppercase tracking-widest">
+                  Homepage &amp; Hero Visual Control
+                </span>
+                <h2 className="font-heading text-lg sm:text-xl font-bold text-stone-900 mt-0.5">
+                  Hero Background Image, Blur/Clarity &amp; Opening Headline
+                </h2>
+                <p className="text-xs text-stone-500">
+                  Change the homepage background image, adjust backdrop blur &amp; overlay clarity, and edit hero headlines, intro copy, and campus stats in real time.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetHero}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-xs font-medium cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Hero Defaults</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('home')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg text-xs font-semibold cursor-pointer"
+                >
+                  <span>View Live Homepage</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveHero} className="space-y-6">
+              {/* Background Image + Clarity Preview */}
+              <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-stone-800 uppercase tracking-wider flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4 text-[#14532d]" />
+                    <span>Homepage Background Picture &amp; Overlay Clarity</span>
+                  </label>
+                  <span className="text-[11px] bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">
+                    Saved in IndexedDB &amp; Google Cloud Storage
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                  <div className="md:col-span-5">
+                    <div className="w-full h-44 rounded-xl overflow-hidden border-2 border-[#14532d] relative bg-stone-900 shadow-md">
+                      <img
+                        src={heroForm.backgroundImageUrl || DEFAULT_SCHOOL_INFO.hero!.backgroundImageUrl}
+                        alt="Hero Background Preview"
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div
+                        className={`absolute inset-0 ${
+                          heroForm.overlayBlur === 'md'
+                            ? 'backdrop-blur-md'
+                            : heroForm.overlayBlur === 'none'
+                            ? ''
+                            : 'backdrop-blur-sm'
+                        } ${
+                          heroForm.overlayOpacity === 'dark'
+                            ? 'bg-stone-950/75'
+                            : heroForm.overlayOpacity === 'light'
+                            ? 'bg-stone-950/40'
+                            : 'bg-stone-950/55'
+                        } flex flex-col justify-end p-4 text-white`}
+                      >
+                        <span className="text-[10px] font-bold text-yellow-300 uppercase">{heroForm.badgeCategory}</span>
+                        <div className="font-heading font-extrabold text-sm leading-tight">
+                          {heroForm.headlineLine1} {heroForm.headlineLine2}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-7 space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-2 px-4 py-2 bg-[#14532d] hover:bg-[#0f3d21] text-white text-xs font-bold rounded-lg cursor-pointer shadow-xs">
+                        <Upload className="w-4 h-4" />
+                        <span>Upload Background Photo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleHeroBgUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      {presetHeroBackgrounds.map((preset, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => handleHeroChange('backgroundImageUrl', preset.url)}
+                          className={`text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${
+                            heroForm.backgroundImageUrl === preset.url
+                              ? 'bg-yellow-100 text-amber-950 border-amber-400 font-bold'
+                              : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] text-stone-500 block mb-1">Background Image URL or Asset Path:</span>
+                      <input
+                        type="text"
+                        value={heroForm.backgroundImageUrl}
+                        onChange={(e) => handleHeroChange('backgroundImageUrl', e.target.value)}
+                        className="w-full px-3 py-2 text-xs font-mono border border-stone-300 rounded-lg bg-white focus:outline-none focus:border-[#14532d]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-stone-700 mb-1 flex items-center gap-1">
+                          <Sliders className="w-3 h-3 text-[#14532d]" />
+                          <span>Background Blur Effect</span>
+                        </label>
+                        <select
+                          value={heroForm.overlayBlur || 'sm'}
+                          onChange={(e) => handleHeroChange('overlayBlur', e.target.value as HeroConfig['overlayBlur'])}
+                          className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
+                        >
+                          <option value="none">Clear (No Blur)</option>
+                          <option value="sm">Soft Blur (Recommended)</option>
+                          <option value="md">Heavy Frosted Blur</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                          Overlay Tint Darkness
+                        </label>
+                        <select
+                          value={heroForm.overlayOpacity || 'medium'}
+                          onChange={(e) => handleHeroChange('overlayOpacity', e.target.value as HeroConfig['overlayOpacity'])}
+                          className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
+                        >
+                          <option value="light">Light Tint (Brighter Image)</option>
+                          <option value="medium">Balanced Tint (Recommended)</option>
+                          <option value="dark">Deep Tint (Higher Text Contrast)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Hero Headlines & Copy */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">Top Badge Text</label>
+                  <input
+                    type="text"
+                    value={heroForm.badgeCategory}
+                    onChange={(e) => handleHeroChange('badgeCategory', e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">Headline Line 1</label>
+                  <input
+                    type="text"
+                    value={heroForm.headlineLine1}
+                    onChange={(e) => handleHeroChange('headlineLine1', e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg bg-white font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">Headline Line 2 (Highlighted)</label>
+                  <input
+                    type="text"
+                    value={heroForm.headlineLine2}
+                    onChange={(e) => handleHeroChange('headlineLine2', e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg bg-white font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Hero Introduction Narrative</label>
+                <textarea
+                  rows={3}
+                  value={heroForm.introText}
+                  onChange={(e) => handleHeroChange('introText', e.target.value)}
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg bg-white"
+                />
+              </div>
+
+              {/* 3 Hero Stats */}
+              <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-3">
+                <span className="block text-xs font-bold text-stone-800 uppercase tracking-wider">
+                  Homepage Achievement Highlights (3 Stats)
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1.5 bg-white p-3 rounded-lg border border-stone-200">
+                    <input
+                      type="text"
+                      value={heroForm.stat1Value}
+                      onChange={(e) => handleHeroChange('stat1Value', e.target.value)}
+                      placeholder="88+"
+                      className="w-full px-2.5 py-1.5 text-sm font-bold border border-stone-300 rounded"
+                    />
+                    <input
+                      type="text"
+                      value={heroForm.stat1Label}
+                      onChange={(e) => handleHeroChange('stat1Label', e.target.value)}
+                      placeholder="Years of Academic Excellence"
+                      className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded"
+                    />
+                  </div>
+                  <div className="space-y-1.5 bg-white p-3 rounded-lg border border-stone-200">
+                    <input
+                      type="text"
+                      value={heroForm.stat2Value}
+                      onChange={(e) => handleHeroChange('stat2Value', e.target.value)}
+                      placeholder="3,200+"
+                      className="w-full px-2.5 py-1.5 text-sm font-bold border border-stone-300 rounded"
+                    />
+                    <input
+                      type="text"
+                      value={heroForm.stat2Label}
+                      onChange={(e) => handleHeroChange('stat2Label', e.target.value)}
+                      placeholder="Enrolled Students"
+                      className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded"
+                    />
+                  </div>
+                  <div className="space-y-1.5 bg-white p-3 rounded-lg border border-stone-200">
+                    <input
+                      type="text"
+                      value={heroForm.stat3Value}
+                      onChange={(e) => handleHeroChange('stat3Value', e.target.value)}
+                      placeholder="6"
+                      className="w-full px-2.5 py-1.5 text-sm font-bold border border-stone-300 rounded"
+                    />
+                    <input
+                      type="text"
+                      value={heroForm.stat3Label}
+                      onChange={(e) => handleHeroChange('stat3Label', e.target.value)}
+                      placeholder="Academic Programs"
+                      className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-stone-200 flex items-center justify-between">
+                <span className="text-xs text-stone-500">
+                  Changes manifest instantly on the Homepage Hero Banner and sync to cloud storage.
+                </span>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#14532d] hover:bg-[#0b331c] text-white font-bold rounded-lg text-sm shadow-sm transition-colors cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Save Homepage &amp; Hero</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* TAB 1: CONTACT INFORMATION & SECRETARIAT (REAL-TIME UPDATES) */}
         {activeTab === 'contact-info' && (
@@ -1722,6 +2249,42 @@ export const DeveloperPortal: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Original Founding Location
+                  </label>
+                  <input
+                    type="text"
+                    value={founderForm.originalLocation}
+                    onChange={(e) => handleFounderChange('originalLocation', e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d] bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Permanent Relocation Year
+                  </label>
+                  <input
+                    type="number"
+                    value={founderForm.relocationYear}
+                    onChange={(e) => handleFounderChange('relocationYear', parseInt(e.target.value) || 1957)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d] bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Permanent Campus Location
+                  </label>
+                  <input
+                    type="text"
+                    value={founderForm.currentLocation}
+                    onChange={(e) => handleFounderChange('currentLocation', e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d] bg-white"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
                   Founder Inspiring Quote
@@ -1736,7 +2299,7 @@ export const DeveloperPortal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Full Biography & Historical Tribute
+                  Full Biography &amp; Historical Tribute
                 </label>
                 <textarea
                   rows={4}
@@ -1746,9 +2309,52 @@ export const DeveloperPortal: React.FC = () => {
                 />
               </div>
 
+              {/* Founder Key Contributions Editor */}
+              <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
+                    Key Historical Contributions
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleFounderChange('keyContributions', [...(founderForm.keyContributions || []), 'New milestone contribution...'])}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#14532d] text-white rounded text-xs font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Contribution</span>
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {(founderForm.keyContributions || []).map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={item}
+                        onChange={(e) => {
+                          const next = [...(founderForm.keyContributions || [])];
+                          next[idx] = e.target.value;
+                          handleFounderChange('keyContributions', next);
+                        }}
+                        className="w-full px-3 py-1.5 text-xs border border-stone-300 rounded-lg bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = (founderForm.keyContributions || []).filter((_, i) => i !== idx);
+                          handleFounderChange('keyContributions', next);
+                        }}
+                        className="p-1.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <div className="pt-4 border-t border-stone-200 flex items-center justify-between">
                 <span className="text-xs text-stone-500">
-                  Updates manifest in real time and save permanently in browser storage.
+                  Updates manifest in real time and save permanently to browser &amp; cloud storage.
                 </span>
                 <button
                   type="submit"
@@ -1846,8 +2452,15 @@ export const DeveloperPortal: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <audio
                       ref={portalAudioRef}
-                      src={(anthemForm.audioUrl && anthemForm.audioUrl !== 'stored_in_google_cloud') ? anthemForm.audioUrl : '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3'}
+                      src={portalPlayableSrc}
+                      preload="auto"
                       onEnded={() => setIsAnthemAudioPlaying(false)}
+                      onError={() => {
+                        if (portalPlayableSrc !== OFFICIAL_ANTHEM_MP3) {
+                          setPortalPlayableSrc(OFFICIAL_ANTHEM_MP3);
+                          setIsAnthemAudioPlaying(false);
+                        }
+                      }}
                     />
                     <button
                       type="button"
@@ -1868,7 +2481,7 @@ export const DeveloperPortal: React.FC = () => {
 
                   <div className="flex items-center gap-2">
                     <a
-                      href={(anthemForm.audioUrl && anthemForm.audioUrl !== 'stored_in_google_cloud') ? anthemForm.audioUrl : '/assets/aistudio/Ghanata_Senior_High_School_Anthem_53734867.mp3'}
+                      href={portalPlayableSrc}
                       download={anthemForm.audioFileName || 'Ghanata_Senior_High_School_Anthem_53734867.mp3'}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-lg text-xs font-medium cursor-pointer"
                     >
@@ -2054,7 +2667,7 @@ export const DeveloperPortal: React.FC = () => {
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-stone-500 block mb-1">Or pick a curated Ghanaian portrait preset:</span>
+                    <span className="text-[11px] text-stone-500 block mb-1">Restore official installed portrait:</span>
                     <div className="flex flex-wrap gap-2">
                       {presetHeadteacherPhotos.map((preset, idx) => (
                         <button
@@ -2098,6 +2711,30 @@ export const DeveloperPortal: React.FC = () => {
                       className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
+                      Head Teacher Email
+                    </label>
+                    <input
+                      type="email"
+                      value={htForm.email}
+                      onChange={(e) => handleHtChange('email', e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
+                      Head Teacher Office Phone
+                    </label>
+                    <input
+                      type="text"
+                      value={htForm.phone}
+                      onChange={(e) => handleHtChange('phone', e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -2110,6 +2747,54 @@ export const DeveloperPortal: React.FC = () => {
                     onChange={(e) => handleHtChange('welcomeMessage', e.target.value)}
                     className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
                   />
+                </div>
+
+                {/* Head Teacher Core Administrative Priorities */}
+                <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
+                      Core Administrative Priorities (Displayed Below Welcome Address)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleHtChange('priorities', [
+                          ...(htForm.priorities || DEFAULT_HEADTEACHER.priorities || []),
+                          'New leadership priority...'
+                        ])
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#14532d] text-white rounded text-xs font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add Priority</span>
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(htForm.priorities || DEFAULT_HEADTEACHER.priorities || []).map((priority, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={priority}
+                          onChange={(e) => {
+                            const next = [...(htForm.priorities || DEFAULT_HEADTEACHER.priorities || [])];
+                            next[idx] = e.target.value;
+                            handleHtChange('priorities', next);
+                          }}
+                          className="w-full px-3 py-1.5 text-xs border border-stone-300 rounded-lg bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = (htForm.priorities || []).filter((_, i) => i !== idx);
+                            handleHtChange('priorities', next);
+                          }}
+                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="pt-4 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2135,17 +2820,16 @@ export const DeveloperPortal: React.FC = () => {
                 Live Card Preview
               </span>
               <div className="w-full h-64 rounded-xl overflow-hidden bg-stone-900 relative flex items-center justify-center">
-                {htForm.imageUrl ? (
+                {htForm.imageUrl && htForm.imageUrl !== 'stored_in_google_cloud' ? (
                   <img
                     src={htForm.imageUrl}
                     alt={htForm.name}
                     className="w-full h-full object-cover object-top"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'none';
+                      (e.target as HTMLImageElement).src = DEFAULT_HEADTEACHER.imageUrl;
                     }}
                   />
-                ) : null}
-                {(!htForm.imageUrl || htForm.imageUrl.includes('unsplash.com')) && (
+                ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-br from-stone-800 to-stone-950 text-stone-300 text-center">
                     <UserX className="w-10 h-10 text-yellow-500/80 mb-2" />
                     <span className="text-xs font-bold text-stone-200">No Photo Uploaded</span>
@@ -2309,7 +2993,19 @@ export const DeveloperPortal: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Category & Classification
+                    Short Name (Navbar &amp; Footer)
+                  </label>
+                  <input
+                    type="text"
+                    value={identityForm.shortName}
+                    onChange={(e) => handleIdentityChange('shortName', e.target.value)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Category &amp; Classification
                   </label>
                   <input
                     type="text"
@@ -2318,6 +3014,31 @@ export const DeveloperPortal: React.FC = () => {
                     className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    Year Established
+                  </label>
+                  <input
+                    type="number"
+                    value={identityForm.established}
+                    onChange={(e) => handleIdentityChange('established', parseInt(e.target.value) || 1936)}
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Institutional Accreditation Text (Footer)
+                </label>
+                <input
+                  type="text"
+                  value={identityForm.accreditation}
+                  onChange={(e) => handleIdentityChange('accreditation', e.target.value)}
+                  placeholder="Ghana Education Service (GES) · Ministry of Education, Republic of Ghana."
+                  className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#14532d]"
+                />
               </div>
 
               <div>
@@ -2474,17 +3195,170 @@ export const DeveloperPortal: React.FC = () => {
                   <Plus className="w-4 h-4" />
                   <span>Add Another Paragraph</span>
                 </button>
+              </div>
 
+              {/* Timeline Milestones Editor */}
+              <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-4 mt-4">
+                <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+                  <div>
+                    <h3 className="font-heading text-sm font-bold text-stone-900">
+                      Chronological Heritage Timeline Milestones
+                    </h3>
+                    <p className="text-xs text-stone-500">
+                      Edit the timeline cards shown alongside the school history narrative.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = [...milestonesForm, { year: '2026', title: 'New Milestone', detail: 'Description...' }];
+                      setMilestonesForm(next);
+                      if (realTimeSync) updateSchoolInfo({ timelineMilestones: next });
+                      registerChange('history', 'Added timeline milestone');
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#14532d] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Milestone</span>
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  {milestonesForm.map((ms, idx) => (
+                    <div key={idx} className="bg-white p-3.5 rounded-xl border border-stone-200 space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <input
+                          type="text"
+                          value={ms.year}
+                          onChange={(e) => {
+                            const next = [...milestonesForm];
+                            next[idx] = { ...next[idx], year: e.target.value };
+                            setMilestonesForm(next);
+                            if (realTimeSync) updateSchoolInfo({ timelineMilestones: next });
+                          }}
+                          placeholder="Year"
+                          className="sm:col-span-3 px-2.5 py-1.5 text-xs font-bold border border-stone-300 rounded"
+                        />
+                        <input
+                          type="text"
+                          value={ms.title}
+                          onChange={(e) => {
+                            const next = [...milestonesForm];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            setMilestonesForm(next);
+                            if (realTimeSync) updateSchoolInfo({ timelineMilestones: next });
+                          }}
+                          placeholder="Milestone Title"
+                          className="sm:col-span-8 px-2.5 py-1.5 text-xs font-semibold border border-stone-300 rounded"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = milestonesForm.filter((_, i) => i !== idx);
+                            setMilestonesForm(next);
+                            if (realTimeSync) updateSchoolInfo({ timelineMilestones: next });
+                          }}
+                          className="sm:col-span-1 p-1.5 text-rose-600 hover:bg-rose-50 rounded justify-self-end cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={ms.detail}
+                        onChange={(e) => {
+                          const next = [...milestonesForm];
+                          next[idx] = { ...next[idx], detail: e.target.value };
+                          setMilestonesForm(next);
+                          if (realTimeSync) updateSchoolInfo({ timelineMilestones: next });
+                        }}
+                        className="w-full p-2 text-xs border border-stone-300 rounded"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Historical Markers & Geographical Context Quote */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-heading text-sm font-bold text-stone-900">Key Historical Markers</h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = [...markersForm, { label: 'Marker Label:', val: 'Value' }];
+                        setMarkersForm(next);
+                        if (realTimeSync) updateSchoolInfo({ historicalMarkers: next });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#14532d] text-white rounded text-xs font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {markersForm.map((mk, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={mk.label}
+                          onChange={(e) => {
+                            const next = [...markersForm];
+                            next[idx] = { ...next[idx], label: e.target.value };
+                            setMarkersForm(next);
+                            if (realTimeSync) updateSchoolInfo({ historicalMarkers: next });
+                          }}
+                          className="w-1/2 px-2.5 py-1.5 text-xs border border-stone-300 rounded bg-white"
+                        />
+                        <input
+                          type="text"
+                          value={mk.val}
+                          onChange={(e) => {
+                            const next = [...markersForm];
+                            next[idx] = { ...next[idx], val: e.target.value };
+                            setMarkersForm(next);
+                            if (realTimeSync) updateSchoolInfo({ historicalMarkers: next });
+                          }}
+                          className="w-1/2 px-2.5 py-1.5 text-xs font-bold border border-stone-300 rounded bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = markersForm.filter((_, i) => i !== idx);
+                            setMarkersForm(next);
+                            if (realTimeSync) updateSchoolInfo({ historicalMarkers: next });
+                          }}
+                          className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-stone-50 p-5 rounded-2xl border border-stone-200 space-y-3">
+                  <h3 className="font-heading text-sm font-bold text-stone-900">Geographical Context Quote</h3>
+                  <textarea
+                    rows={4}
+                    value={geoQuoteForm}
+                    onChange={(e) => {
+                      setGeoQuoteForm(e.target.value);
+                      if (realTimeSync) updateSchoolInfo({ geographicalQuote: e.target.value });
+                    }}
+                    className="w-full p-2.5 text-xs sm:text-sm border border-stone-300 rounded-lg bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-3 border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={() => {
-                    updateSchoolInfo({ briefHistory: historyForm });
-                    showToast('History paragraphs saved live!');
-                  }}
+                  onClick={handleSaveAllHistory}
                   className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#14532d] hover:bg-[#0b331c] text-white font-bold rounded-lg text-sm shadow-sm transition-colors cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
-                  <span>Save History Narrative</span>
+                  <span>Save History Narrative, Timeline &amp; Markers</span>
                 </button>
               </div>
             </div>
@@ -2924,9 +3798,10 @@ export const DeveloperPortal: React.FC = () => {
                       className="w-full p-2.5 border border-stone-300 rounded-lg bg-stone-50"
                     >
                       <option value="General Meeting">General Meeting</option>
-                      <option value="Dues & Levies">Dues & Levies</option>
-                      <option value="Academic Welfare">Academic Welfare</option>
-                      <option value="Special Notice">Special Notice</option>
+                      <option value="Levies & Welfare">Levies &amp; Welfare</option>
+                      <option value="Academic Report">Academic Report</option>
+                      <option value="Development Projects">Development Projects</option>
+                      <option value="Emergency Notice">Emergency Notice</option>
                     </select>
                   </div>
                 </div>
@@ -3106,6 +3981,104 @@ export const DeveloperPortal: React.FC = () => {
                 </table>
               </div>
             </div>
+
+            {/* PTA Executive Council & Liaison Officers Editor */}
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-4">
+              <div className="border-b border-stone-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-heading text-base font-bold text-stone-900">
+                    PTA Executive Council &amp; Liaison Officers
+                  </h3>
+                  <p className="text-xs text-stone-500">
+                    Edit the executive council portfolios displayed at the bottom of the PTA page.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = [...ptaExecsForm, { portfolio: 'Executive Portfolio', title: 'New Officer Role', desc: 'Portfolio duties' }];
+                    setPtaExecsForm(next);
+                    if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#14532d] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Council Role</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {ptaExecsForm.map((ex, idx) => (
+                  <div key={idx} className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <input
+                        type="text"
+                        value={ex.portfolio}
+                        onChange={(e) => {
+                          const next = [...ptaExecsForm];
+                          next[idx] = { ...next[idx], portfolio: e.target.value };
+                          setPtaExecsForm(next);
+                          if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
+                        }}
+                        placeholder="Portfolio Category"
+                        className="w-full px-2.5 py-1 text-[11px] font-bold uppercase border border-stone-300 rounded bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = ptaExecsForm.filter((_, i) => i !== idx);
+                          setPtaExecsForm(next);
+                          if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
+                        }}
+                        className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={ex.title}
+                      onChange={(e) => {
+                        const next = [...ptaExecsForm];
+                        next[idx] = { ...next[idx], title: e.target.value };
+                        setPtaExecsForm(next);
+                        if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
+                      }}
+                      placeholder="Office / Officer Name"
+                      className="w-full px-2.5 py-1.5 text-xs font-bold border border-stone-300 rounded bg-white"
+                    />
+                    <input
+                      type="text"
+                      value={ex.desc}
+                      onChange={(e) => {
+                        const next = [...ptaExecsForm];
+                        next[idx] = { ...next[idx], desc: e.target.value };
+                        setPtaExecsForm(next);
+                        if (realTimeSync) updateSchoolInfo({ ptaExecutives: next });
+                      }}
+                      placeholder="Short role description"
+                      className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded bg-white"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    updateSchoolInfo({ ptaExecutives: ptaExecsForm });
+                    registerChange('pta-manager', 'PTA Executive Council saved live');
+                    await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, ptaExecutives: ptaExecsForm } });
+                    showToast('PTA Executive Council roles saved live!');
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2 bg-[#14532d] hover:bg-[#0b331c] text-white font-bold rounded-lg text-xs shadow-sm cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Save PTA Executive Council</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -3166,10 +4139,10 @@ export const DeveloperPortal: React.FC = () => {
               <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('teacher')}
+                  onClick={() => setActiveTab('home')}
                   className="text-xs text-[#14532d] font-bold hover:underline flex items-center gap-1"
                 >
-                  <span>Test Teacher Portal Login</span>
+                  <span>Return to Live Homepage</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
 
@@ -3456,7 +4429,7 @@ export const DeveloperPortal: React.FC = () => {
                         <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
                           {config.classes.length} Classes
                         </span>
-                        {schoolInfo.customCourseConfigs?.[progName] && (
+                        {!(progName in COURSE_CONFIGS) && (
                           <button
                             onClick={() => {
                               if (window.confirm(`Delete custom course "${progName}"?`)) {
@@ -3497,6 +4470,246 @@ export const DeveloperPortal: React.FC = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: ACADEMIC PROGRAMS & HOUSES OF RESIDENCE EDITOR */}
+        {activeTab === 'programs-houses' && (
+          <div className="space-y-8">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
+              <div className="border-b border-stone-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold text-yellow-900 uppercase tracking-widest">
+                    Academics &amp; Boarding Residence Content
+                  </span>
+                  <h2 className="font-heading text-lg sm:text-xl font-bold text-stone-900 mt-0.5">
+                    Edit Academic Programs &amp; Houses of Residence
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Customize every academic discipline card, elective list, career pathways, and all school houses displayed on the Home &amp; Academics pages.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('academics')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg text-xs font-semibold cursor-pointer"
+                >
+                  <span>View Academics Page</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Academic Programs Cards */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-heading text-sm font-bold text-stone-900">Academic Program Cards ({programsForm.length})</h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next: AcademicProgramItem[] = [
+                        ...programsForm,
+                        {
+                          id: `prog-${Date.now()}`,
+                          title: 'New Academic Program',
+                          classRange: 'Classes 1 - 2',
+                          classes: ['Class 1', 'Class 2'],
+                          description: 'Describe academic focus and curriculum strengths...',
+                          coreSubjects: ['English Language', 'General Mathematics', 'Social Studies'],
+                          electives: ['Elective 1', 'Elective 2'],
+                          careers: 'Career pathways'
+                        }
+                      ];
+                      setProgramsForm(next);
+                      if (realTimeSync) updateSchoolInfo({ academicPrograms: next });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#14532d] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Program Card</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {programsForm.map((prog, idx) => (
+                    <div key={prog.id || idx} className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={prog.title}
+                          onChange={(e) => {
+                            const next = [...programsForm];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            setProgramsForm(next);
+                            if (realTimeSync) updateSchoolInfo({ academicPrograms: next });
+                          }}
+                          className="w-full px-2.5 py-1.5 text-sm font-bold border border-stone-300 rounded bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = programsForm.filter((_, i) => i !== idx);
+                            setProgramsForm(next);
+                            if (realTimeSync) updateSchoolInfo({ academicPrograms: next });
+                          }}
+                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={prog.description}
+                        onChange={(e) => {
+                          const next = [...programsForm];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setProgramsForm(next);
+                          if (realTimeSync) updateSchoolInfo({ academicPrograms: next });
+                        }}
+                        className="w-full p-2 text-xs border border-stone-300 rounded bg-white"
+                      />
+                      <div>
+                        <span className="text-[11px] font-semibold text-stone-600 block mb-0.5">Electives (comma separated):</span>
+                        <input
+                          type="text"
+                          value={prog.electives.join(', ')}
+                          onChange={(e) => {
+                            const next = [...programsForm];
+                            next[idx] = {
+                              ...next[idx],
+                              electives: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+                            };
+                            setProgramsForm(next);
+                            if (realTimeSync) updateSchoolInfo({ academicPrograms: next });
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded bg-white"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-semibold text-stone-600 block mb-0.5">Career Pathways:</span>
+                        <input
+                          type="text"
+                          value={prog.careers}
+                          onChange={(e) => {
+                            const next = [...programsForm];
+                            next[idx] = { ...next[idx], careers: e.target.value };
+                            setProgramsForm(next);
+                            if (realTimeSync) updateSchoolInfo({ academicPrograms: next });
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs border border-stone-300 rounded bg-white"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* School Houses of Residence */}
+              <div className="space-y-4 pt-6 border-t border-stone-200">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-heading text-sm font-bold text-stone-900">School Houses of Residence ({housesForm.length})</h3>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next: HouseItem[] = [
+                        ...housesForm,
+                        {
+                          name: 'New House',
+                          houseNumber: housesForm.length + 1,
+                          color: '#14532d',
+                          badgeColor: 'bg-emerald-700',
+                          textColor: 'text-emerald-100',
+                          description: 'House traditions and values...',
+                          motto: 'Excellence & Service',
+                          colorName: 'Green'
+                        }
+                      ];
+                      setHousesForm(next);
+                      if (realTimeSync) updateSchoolInfo({ houses: next });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#14532d] text-white rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add House</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {housesForm.map((h, idx) => (
+                    <div key={idx} className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="color"
+                          value={h.color}
+                          onChange={(e) => {
+                            const next = [...housesForm];
+                            next[idx] = { ...next[idx], color: e.target.value };
+                            setHousesForm(next);
+                            if (realTimeSync) updateSchoolInfo({ houses: next });
+                          }}
+                          className="w-8 h-8 rounded cursor-pointer border border-stone-300"
+                        />
+                        <input
+                          type="text"
+                          value={h.name}
+                          onChange={(e) => {
+                            const next = [...housesForm];
+                            next[idx] = { ...next[idx], name: e.target.value };
+                            setHousesForm(next);
+                            if (realTimeSync) updateSchoolInfo({ houses: next });
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs font-bold border border-stone-300 rounded bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = housesForm.filter((_, i) => i !== idx);
+                            setHousesForm(next);
+                            if (realTimeSync) updateSchoolInfo({ houses: next });
+                          }}
+                          className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={h.motto}
+                        onChange={(e) => {
+                          const next = [...housesForm];
+                          next[idx] = { ...next[idx], motto: e.target.value };
+                          setHousesForm(next);
+                          if (realTimeSync) updateSchoolInfo({ houses: next });
+                        }}
+                        placeholder="House Motto"
+                        className="w-full px-2.5 py-1 text-xs border border-stone-300 rounded bg-white"
+                      />
+                      <textarea
+                        rows={2}
+                        value={h.description}
+                        onChange={(e) => {
+                          const next = [...housesForm];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setHousesForm(next);
+                          if (realTimeSync) updateSchoolInfo({ houses: next });
+                        }}
+                        className="w-full p-2 text-xs border border-stone-300 rounded bg-white"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-stone-200 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveProgramsAndHouses}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#14532d] hover:bg-[#0b331c] text-white font-bold rounded-lg text-sm shadow-sm transition-colors cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Save Programs &amp; School Houses</span>
+                </button>
               </div>
             </div>
           </div>

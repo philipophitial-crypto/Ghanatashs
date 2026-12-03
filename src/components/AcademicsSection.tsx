@@ -22,9 +22,22 @@ import {
 } from 'lucide-react';
 
 export const AcademicsSection: React.FC = () => {
-  const { schoolInfo } = useSchool();
+  const { schoolInfo, courseConfigs } = useSchool();
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+
+  const programsList =
+    schoolInfo?.academicPrograms && schoolInfo.academicPrograms.length > 0
+      ? schoolInfo.academicPrograms
+      : ACADEMIC_PROGRAMS;
+
+  const housesList =
+    schoolInfo?.houses && schoolInfo.houses.length > 0
+      ? schoolInfo.houses
+      : HOUSES_DATA;
+
+  const courseEntries = Object.values(courseConfigs || {});
+  const totalClassesCount = courseEntries.reduce((acc, c) => acc + (c.classes?.length || 0), 0);
 
   const anthem = schoolInfo?.anthem || DEFAULT_SCHOOL_INFO.anthem;
   const anthemTitle = anthem?.title || DEFAULT_SCHOOL_INFO.anthem.title;
@@ -71,7 +84,7 @@ export const AcademicsSection: React.FC = () => {
             </Reveal3D>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {ACADEMIC_PROGRAMS.map((prog, idx) => {
+              {programsList.map((prog, idx) => {
                 const Icon = getProgramIcon(prog.id);
                 return (
                   <Reveal3D key={prog.id} delay={(idx % 3) * 0.08} direction="up" className="flex">
@@ -126,13 +139,13 @@ export const AcademicsSection: React.FC = () => {
               })}
             </div>
 
-            {/* Official Course & 39 Classes Distribution Grid */}
+            {/* Official Course & Classes Distribution Grid */}
             <Reveal3D delay={0.1} direction="up">
               <div className="mt-12 bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 pb-4">
                   <div>
                     <span className="text-xs font-bold text-yellow-800 uppercase tracking-widest">
-                      Academic Structure & Class Arms (39 Classes Total)
+                      Academic Structure & Class Arms ({totalClassesCount} Classes Total)
                     </span>
                     <h3 className="font-heading text-xl font-extrabold text-[#14532d] mt-0.5">
                       Core Subjects & Class Arm Specifications
@@ -144,50 +157,49 @@ export const AcademicsSection: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-                  {[
-                    { name: 'General Art', count: '15 Classes', arms: 'GArt 1 to GArt 15', highlight: false },
-                    { name: 'Visual Art', count: '5 Classes', arms: 'V Art 1 to V Art 5', highlight: false },
-                    { name: 'Business', count: '5 Classes', arms: 'B1 to B5', highlight: false },
-                    { name: 'Home Economics', count: '5 Classes', arms: 'H1 to H5', highlight: false },
-                    { name: 'Agric', count: '3 Classes', arms: 'Agric 1 to Agric 3', highlight: false },
-                  ].map((item, idx) => (
-                    <motion.div
-                      key={idx}
-                      whileHover={{ y: -3, scale: 1.01 }}
-                      transition={{ duration: 0.2 }}
-                      className="p-4 rounded-xl border border-stone-200 bg-stone-50/80 hover:bg-white hover:shadow-md space-y-2 transition-all"
-                    >
-                      <div className="flex items-center justify-between font-bold text-stone-900">
-                        <span className="font-heading text-sm text-[#14532d]">{item.name}</span>
-                        <span className="px-2 py-0.5 rounded bg-yellow-100 text-yellow-900 font-mono text-[11px]">{item.count}</span>
-                      </div>
-                      <p className="text-stone-600 text-[11px]">
-                        <strong>Classes:</strong> {item.arms}
-                      </p>
-                      <div className="text-[11px] text-stone-500 pt-1 border-t border-stone-200">
-                        <span className="text-emerald-700 font-semibold block">All 4 core subjects constant:</span>
-                        Social Studies, General Science, General Mathematics, English Language + 6 Elective slots for teachers.
-                      </div>
-                    </motion.div>
-                  ))}
-
-                  <motion.div
-                    whileHover={{ y: -3, scale: 1.01 }}
-                    transition={{ duration: 0.2 }}
-                    className="p-4 rounded-xl border border-yellow-400 bg-yellow-50/60 hover:bg-yellow-50 hover:shadow-md space-y-2 transition-all"
-                  >
-                    <div className="flex items-center justify-between font-bold text-stone-900">
-                      <span className="font-heading text-sm text-[#14532d]">Science</span>
-                      <span className="px-2 py-0.5 rounded bg-[#14532d] text-white font-mono text-[11px]">6 Classes</span>
-                    </div>
-                    <p className="text-stone-600 text-[11px]">
-                      <strong>Classes:</strong> Science 1 to Science 6
-                    </p>
-                    <div className="text-[11px] text-yellow-900 pt-1 border-t border-yellow-200">
-                      <span className="font-semibold block text-yellow-800">Special Curriculum Rule:</span>
-                      All core subjects <em>except General Science</em> are constant (Social Studies, General Mathematics, English Language) + 6 Elective slots for teachers (Physics, Chemistry, Biology, Elective Maths, etc.).
-                    </div>
-                  </motion.div>
+                  {courseEntries.map((cfg, idx) => {
+                    const isScienceSpecial = cfg.name === 'Science' || !cfg.coreSubjects.includes('General Science');
+                    const classListLabel =
+                      cfg.classes.length > 1
+                        ? `${cfg.classes[0]} to ${cfg.classes[cfg.classes.length - 1]}`
+                        : (cfg.classes[0] || 'No classes');
+                    return (
+                      <motion.div
+                        key={cfg.name || idx}
+                        whileHover={{ y: -3, scale: 1.01 }}
+                        transition={{ duration: 0.2 }}
+                        className={`p-4 rounded-xl border space-y-2 transition-all hover:shadow-md ${
+                          isScienceSpecial
+                            ? 'border-yellow-400 bg-yellow-50/60 hover:bg-yellow-50'
+                            : 'border-stone-200 bg-stone-50/80 hover:bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-bold text-stone-900">
+                          <span className="font-heading text-sm text-[#14532d]">{cfg.name}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded font-mono text-[11px] ${
+                              isScienceSpecial ? 'bg-[#14532d] text-white' : 'bg-yellow-100 text-yellow-900'
+                            }`}
+                          >
+                            {cfg.classes.length} {cfg.classes.length === 1 ? 'Class' : 'Classes'}
+                          </span>
+                        </div>
+                        <p className="text-stone-600 text-[11px]">
+                          <strong>Classes:</strong> {classListLabel}
+                        </p>
+                        <div
+                          className={`text-[11px] pt-1 border-t ${
+                            isScienceSpecial ? 'text-yellow-900 border-yellow-200' : 'text-stone-500 border-stone-200'
+                          }`}
+                        >
+                          <span className={`font-semibold block ${isScienceSpecial ? 'text-yellow-800' : 'text-emerald-700'}`}>
+                            {isScienceSpecial ? 'Special Curriculum Rule:' : 'Core subjects:'}
+                          </span>
+                          {cfg.coreSubjects.join(', ')} + {cfg.defaultElectives.length} Elective options.
+                        </div>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               </div>
             </Reveal3D>
@@ -211,7 +223,7 @@ export const AcademicsSection: React.FC = () => {
             </Reveal3D>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {HOUSES_DATA.map((house, idx) => (
+              {housesList.map((house, idx) => (
                 <Reveal3D key={idx} delay={(idx % 3) * 0.08} direction="up" className="flex">
                   <Tilt3DCard maxTilt={6} glowColor="rgba(250, 204, 21, 0.14)" className="w-full rounded-2xl flex">
                     <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:border-[#14532d]/40 hover:shadow-lg transition-all w-full">

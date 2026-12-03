@@ -232,6 +232,62 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
     'Academic & Scientific Excellence',
     'Civic Responsibility & Service',
     'Creativity & Innovation'
+  ],
+  accreditation: 'Ghana Education Service (GES) · Ministry of Education, Republic of Ghana.',
+  hero: {
+    backgroundImageUrl: '/assets/aistudio/file_0000000079a08210820b26a1c9860115_03585513.png',
+    badgeCategory: 'Category A Senior High School',
+    headlineLine1: 'GHANATA',
+    headlineLine2: 'SENIOR HIGH SCHOOL',
+    introText: 'Founded in 1936 by Rev. Emmanuel Osabutey-Aguedze, Ghanata Senior High School has nurtured generations of illustrious leaders, scholars, and professionals across Ghana and the globe beneath the Shai Hills of Dodowa.',
+    stat1Value: '88+',
+    stat1Label: 'Years of Academic Excellence',
+    stat2Value: '3,200+',
+    stat2Label: 'Enrolled Students',
+    stat3Value: '6',
+    stat3Label: 'Academic Programs',
+    overlayBlur: 'sm',
+    overlayOpacity: 'medium'
+  },
+  timelineMilestones: [
+    {
+      year: '1936',
+      title: 'Founding at Adidome (Volta Region)',
+      detail: 'Rev. Emmanuel Osabutey-Aguedze established "Gold Coast Sub-Senior College" on February 2, 1936 to expand secondary schooling to underprivileged Gold Coast youth.'
+    },
+    {
+      year: '1940s',
+      title: 'Growth & Relocation to Koforidua',
+      detail: 'To accommodate expanding student enrollment and access higher academic opportunities, the college briefly relocated to Koforidua.'
+    },
+    {
+      year: '1957',
+      title: 'Permanent Home in Dodowa',
+      detail: 'In the historic year of Ghana’s independence, the school settled permanently on its vast, scenic campus in Dodowa, Shai-Osudoku District, under the majestic Shai Hills.'
+    },
+    {
+      year: 'Post-1957',
+      title: 'Christened "Ghanata Senior High School"',
+      detail: 'Renamed "Ghanata" in honor of the ancient Ghana Empire and the newly sovereign Ghanaian republic, adopting the Latin motto "Carpe Diem".'
+    },
+    {
+      year: 'Modern Era',
+      title: 'Category A Excellence & Co-Education',
+      detail: 'Now recognized as one of Greater Accra’s premier Category A co-educational high schools, excelling in WASSCE, NSMQ, sports, debate, and producing national icons.'
+    }
+  ],
+  historicalMarkers: [
+    { label: 'Original Name:', val: 'Gold Coast Sub-Senior College' },
+    { label: 'Founding Date:', val: 'February 2, 1936' },
+    { label: 'Permanent Relocation:', val: 'Dodowa, Shai-Osudoku (1957)' },
+    { label: 'Institution Category:', val: 'Category A Co-Educational' }
+  ],
+  geographicalQuote: 'Nestled peacefully beneath the historic Shai Hills, Dodowa provides the ideal, tranquil academic sanctuary where the Ghanata spirit thrives.',
+  ptaExecutives: [
+    { portfolio: 'Executive Portfolio', title: 'Office of the PTA Chairman', desc: 'Representative of Parent Body' },
+    { portfolio: 'Executive Portfolio', title: 'Office of the PTA Vice-Chairperson', desc: 'Welfare & Boarding Oversight' },
+    { portfolio: 'Executive Portfolio', title: 'Office of the PTA Financial Secretary', desc: 'Audit & Treasury Records' },
+    { portfolio: 'Ex-Officio Portfolio', title: 'Office of the Headmaster', desc: 'Liaison to Ghana Education Service' }
   ]
 };
 
@@ -239,13 +295,19 @@ export const DEFAULT_HEADTEACHER: HeadTeacherProfile = {
   name: 'Madam Constance Amofa',
   title: 'Headmistress',
   salutation: 'Madam',
-  imageUrl: '',
+  imageUrl: '/assets/aistudio/InShot_20261017_013630600_c6a5bc8c.jpg',
   tenure: '2024 to Present',
   qualification: '',
   welcomeMessage: 'Welcome to the official online home of Ghanata Senior High School, Dodowa. For nearly nine decades, our school has remained a fortress of discipline, academic integrity, and holistic moral development. As we navigate the 21st century, our focus remains on nurturing well rounded citizens who embody our founding motto, "Carpe Diem" (seizing every moment to achieve greatness). We invite parents, alumni, and prospective scholars to explore our programs, celebrate our students\' achievements, and partner with us in sustaining the great Ghanata legacy.',
   email: 'headmistress@ghanatashs.edu.gh',
   phone: '+233 (0) 30 291 0422 (Ext. 101)',
-  signatureUrl: 'https://api.iconify.design/fluent-emoji-flat:pen.svg'
+  signatureUrl: 'https://api.iconify.design/fluent-emoji-flat:pen.svg',
+  priorities: [
+    'Maintaining top 10 WASSCE ranking in Greater Accra',
+    'Expansion of digital science and robotic laboratories',
+    'Zero tolerance for indiscipline, upholding "Carpe Diem"',
+    'Strong collaboration with the Old Ghanatans Association'
+  ]
 };
 
 export const DEFAULT_FOUNDER: FounderProfile = {
