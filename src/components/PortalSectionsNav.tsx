@@ -51,11 +51,8 @@ export const PortalSectionsNav: React.FC = () => {
           <div className="lg:col-span-5 bg-stone-50/70 rounded-2xl p-5 sm:p-6 border border-stone-200 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-stone-200 pb-3">
-                <span className="font-mono text-[11px] font-bold text-yellow-800 uppercase tracking-widest">
-                  01 / Formation
-                </span>
-                <span className="text-[11px] font-semibold text-stone-500">
-                  6 Curricula Tracks
+                <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
+                  Formation &amp; Curriculum
                 </span>
               </div>
 
@@ -68,24 +65,21 @@ export const PortalSectionsNav: React.FC = () => {
                 </p>
               </div>
 
-              {/* 6 Disciplines List */}
+              {/* 6 Disciplines List without track descriptions */}
               <div className="space-y-1.5 pt-1">
                 {[
-                  { name: 'Science', desc: 'Physics, Chemistry, Biology, Elective Maths' },
-                  { name: 'General Art', desc: 'Literature, Government, History, Economics' },
-                  { name: 'Business', desc: 'Accounting, Management, Costing, Economics' },
-                  { name: 'Home Economics', desc: 'Food & Nutrition, Management, Clothing' },
-                  { name: 'Visual Art', desc: 'Graphic Design, Sculpture, Textiles, Ceramics' },
-                  { name: 'Agric', desc: 'General Agriculture, Animal Husbandry, Crops' },
-                ].map((track) => (
+                  'Science',
+                  'General Art',
+                  'Business',
+                  'Home Economics',
+                  'Visual Art',
+                  'Agric'
+                ].map((trackName) => (
                   <div
-                    key={track.name}
+                    key={trackName}
                     className="p-2 rounded-lg bg-white border border-stone-200/80 flex items-center justify-between text-xs"
                   >
-                    <div>
-                      <span className="font-bold text-[#14532d]">{track.name}</span>
-                      <span className="text-stone-500 ml-1.5 text-[11px] hidden sm:inline">({track.desc})</span>
-                    </div>
+                    <span className="font-bold text-[#14532d]">{trackName}</span>
                     <span className="font-mono text-[10px] text-stone-400">GES</span>
                   </div>
                 ))}
@@ -119,8 +113,8 @@ export const PortalSectionsNav: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center justify-between border-b border-stone-200 pb-2.5 mb-3">
-                    <span className="font-mono text-[11px] font-bold text-yellow-800 uppercase tracking-widest">
-                      02 / Heritage
+                    <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
+                      Heritage
                     </span>
                     <BookOpen className="w-4 h-4 text-[#14532d]" />
                   </div>
@@ -150,8 +144,8 @@ export const PortalSectionsNav: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center justify-between border-b border-stone-200 pb-2.5 mb-3">
-                    <span className="font-mono text-[11px] font-bold text-yellow-800 uppercase tracking-widest">
-                      03 / Governance
+                    <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
+                      Governance
                     </span>
                     <Award className="w-4 h-4 text-[#14532d]" />
                   </div>
@@ -177,8 +171,8 @@ export const PortalSectionsNav: React.FC = () => {
             {/* Bottom Row: Traditions, Anthem & Secretariat Index Panel */}
             <div className="bg-stone-50/70 rounded-2xl p-5 sm:p-6 border border-stone-200 space-y-4">
               <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
-                <span className="font-mono text-[11px] font-bold text-yellow-800 uppercase tracking-widest">
-                  04 / Traditions &amp; Campus Services
+                <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
+                  Traditions &amp; Campus Services
                 </span>
                 <span className="text-[11px] text-stone-400">Direct Links</span>
               </div>
