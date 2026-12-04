@@ -68,18 +68,13 @@ export const ContactInfoSection: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-xs font-bold text-[#14532d] uppercase tracking-wider">
-                    Official Email Communications
+                    Email Addresses
                   </span>
-                  <h4 className="text-base font-bold text-stone-900 mt-1">
-                    <a href={`mailto:${schoolInfo.email}`} className="hover:text-[#14532d] hover:underline">
-                      {schoolInfo.email}
-                    </a>
+                  <h4 className="text-xs font-bold text-stone-700 mt-1">
+                    Official GES email: <a href={`mailto:${schoolInfo.email}`} className="text-[#14532d] hover:underline font-mono">{schoolInfo.email}</a>
                   </h4>
                   <p className="text-xs text-stone-600 mt-1">
-                    Alternative: <a href={`mailto:${schoolInfo.secondaryEmail}`} className="font-mono text-stone-800 hover:underline">{schoolInfo.secondaryEmail}</a>
-                  </p>
-                  <p className="text-xs text-stone-500 mt-2">
-                    Direct communications regarding admissions, transcripts, and institutional partnerships.
+                    Alternative email: <a href={`mailto:${schoolInfo.secondaryEmail}`} className="font-mono text-stone-800 hover:underline">{schoolInfo.secondaryEmail}</a>
                   </p>
                 </div>
               </div>
@@ -93,16 +88,15 @@ export const ContactInfoSection: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                    Telephone Secretariat
+                    Telephone Numbers
                   </span>
-                  <h4 className="text-base font-bold text-stone-900 mt-1">
-                    <a href={`tel:${schoolInfo.phone.replace(/[^0-9+]/g, '')}`} className="hover:text-[#14532d] hover:underline">
-                      {schoolInfo.phone}
-                    </a>
-                  </h4>
-                  <p className="text-xs text-stone-600 mt-1">
-                    Mobile Desk: <a href={`tel:${schoolInfo.secondaryPhone.replace(/[^0-9+]/g, '')}`} className="font-mono text-stone-800 hover:underline">{schoolInfo.secondaryPhone}</a>
-                  </p>
+                  <div className="mt-1 space-y-1 text-xs text-stone-800">
+                    <p>Main contact: <a href={`tel:${schoolInfo.phone.replace(/[^0-9+]/g, '')}`} className="font-mono font-bold text-stone-900 hover:text-[#14532d] hover:underline">{schoolInfo.phone}</a></p>
+                    <p>Alternative contact: <a href={`tel:${schoolInfo.secondaryPhone.replace(/[^0-9+]/g, '')}`} className="font-mono text-stone-900 hover:text-[#14532d] hover:underline">{schoolInfo.secondaryPhone}</a></p>
+                    {schoolInfo.thirdPhone && (
+                      <p>Additional listing: <a href={`tel:${schoolInfo.thirdPhone.replace(/[^0-9+]/g, '')}`} className="font-mono text-stone-900 hover:text-[#14532d] hover:underline">{schoolInfo.thirdPhone}</a></p>
+                    )}
+                  </div>
 
                   <div className="mt-3 pt-3 border-t border-stone-100 flex items-center gap-2 text-xs text-stone-500">
                     <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" />

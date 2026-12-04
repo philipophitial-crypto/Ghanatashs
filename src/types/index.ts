@@ -200,6 +200,7 @@ export interface SchoolInformation {
   secondaryEmail: string;
   phone: string;
   secondaryPhone: string;
+  thirdPhone?: string;
   category: string;
   established: number;
   colors: {
