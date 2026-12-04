@@ -19,8 +19,8 @@ export const Hero: React.FC = () => {
         className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
       />
 
-      {/* Balanced contrast scrim for guaranteed text legibility without obscuring the campus */}
-      <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/45 to-stone-950/20 pointer-events-none" />
+      {/* Clear and vibrant background scrim */}
+      <div className="absolute inset-0 bg-gradient-to-t from-stone-950/50 via-stone-950/20 to-transparent pointer-events-none" />
 
       {/* Hero Foreground Content — Maintains exact vertical spacing and height */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16 pt-36 sm:pt-48 lg:pt-64 relative z-10 flex flex-col items-center justify-end text-center space-y-6 w-full">
