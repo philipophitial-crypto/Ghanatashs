@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useSchool } from '../context/SchoolContext';
 import { GalleryCategory, GalleryItem } from '../types';
 import { compressImage } from '../utils/imageCompressor';
+import { setPersistentMedia, removePersistentMedia } from '../utils/mediaStorage';
 import {
   Upload,
   Trash2,
@@ -10,6 +11,7 @@ import {
   Edit2,
   X,
   Image as ImageIcon,
+  Video,
   AlertCircle
 } from 'lucide-react';
 
@@ -19,6 +21,14 @@ interface Props {
 }
 
 const CATEGORIES: GalleryCategory[] = ['Campus', 'Ceremonials', 'Others'];
+const MAX_VIDEO_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB limit for smooth browser & cloud sync
+
+function isVideoMedia(item: Partial<GalleryItem>): boolean {
+  if (item.mediaType === 'video') return true;
+  if (!item.imageUrl) return false;
+  if (item.imageUrl.startsWith('data:video/')) return true;
+  return /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(item.imageUrl);
+}
 
 export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegisterChange }) => {
   const { schoolInfo, updateSchoolInfo, syncToFirebaseAccount } = useSchool();
@@ -29,6 +39,7 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<GalleryCategory>('Campus');
+  const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
   const [imageUrl, setImageUrl] = useState('');
   const [titleWarning, setTitleWarning] = useState<string | null>(null);
   const [filterCat, setFilterCat] = useState<'All' | GalleryCategory>('All');
@@ -41,6 +52,7 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
     setEditingId(null);
     setTitle('');
     setCategory('Campus');
+    setMediaType('image');
     setImageUrl('');
     setTitleWarning(null);
     if (fileInputRef.current) {
@@ -51,7 +63,7 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
   const handleUploadTriggerClick = (e: React.MouseEvent<HTMLLabelElement>) => {
     if (!title.trim()) {
       e.preventDefault();
-      setTitleWarning('Please enter a title for the picture before uploading.');
+      setTitleWarning('Please enter a title for the picture or video before uploading.');
       titleInputRef.current?.focus();
     } else {
       setTitleWarning(null);
@@ -63,17 +75,44 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
     if (!file) return;
 
     if (!title.trim()) {
-      setTitleWarning('Please enter a title for the picture before uploading.');
+      setTitleWarning('Please enter a title for the picture or video before uploading.');
       e.target.value = '';
       titleInputRef.current?.focus();
       return;
     }
 
+    const isVideoFile = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogg)$/i.test(file.name);
+
+    if (isVideoFile) {
+      if (file.size > MAX_VIDEO_SIZE_BYTES) {
+        setTitleWarning('Video file exceeds 25MB. Please select a smaller video file (under 25MB).');
+        e.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const dataUrl = reader.result as string;
+        if (dataUrl) {
+          setMediaType('video');
+          setImageUrl(dataUrl);
+          setTitleWarning(null);
+          onSuccess(`Video attached for "${title.trim()}". Click Publish to Gallery to save.`);
+        }
+      };
+      reader.onerror = () => {
+        onSuccess('Could not read video file. Please choose another video.');
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
     try {
       const compressed = await compressImage(file, 1000, 0.8, false);
+      setMediaType('image');
       setImageUrl(compressed);
       setTitleWarning(null);
-      onSuccess(`Image attached for "${title.trim()}". Click Publish Picture to save.`);
+      onSuccess(`Image attached for "${title.trim()}". Click Publish to Gallery to save.`);
     } catch {
       onSuccess('Could not process image file. Please choose another picture.');
     }
@@ -83,49 +122,56 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
     e.preventDefault();
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      setTitleWarning('A title is required before uploading or saving a picture.');
+      setTitleWarning('A title is required before uploading or saving.');
       titleInputRef.current?.focus();
       return;
     }
     if (!imageUrl) {
-      setTitleWarning('Please upload a picture after entering the title.');
+      setTitleWarning('Please upload a picture or video after entering the title.');
       return;
     }
 
     setIsSaving(true);
     try {
       const today = new Date().toISOString().split('T')[0];
+      const itemId =
+        editingId || `${mediaType}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       let updatedGallery: GalleryItem[];
 
       if (editingId) {
         updatedGallery = galleryItems.map((item) =>
           item.id === editingId
-            ? { ...item, title: trimmedTitle, category, imageUrl }
+            ? { ...item, title: trimmedTitle, category, mediaType, imageUrl }
             : item
         );
       } else {
         const newItem: GalleryItem = {
-          id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          id: itemId,
           title: trimmedTitle,
           category,
+          mediaType,
           imageUrl,
           uploadedAt: today
         };
         updatedGallery = [newItem, ...galleryItems];
       }
 
+      if (imageUrl.startsWith('data:')) {
+        await setPersistentMedia(`gallery_item_${itemId}`, imageUrl);
+      }
+
       updateSchoolInfo({ galleryItems: updatedGallery });
       onRegisterChange(
         editingId
-          ? `Updated gallery picture: ${trimmedTitle} (${category})`
-          : `Uploaded gallery picture: ${trimmedTitle} (${category})`
+          ? `Updated gallery ${mediaType}: ${trimmedTitle} (${category})`
+          : `Uploaded gallery ${mediaType}: ${trimmedTitle} (${category})`
       );
       await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, galleryItems: updatedGallery } });
       resetForm();
       onSuccess(
         editingId
-          ? 'Gallery picture updated and synced!'
-          : `Picture "${trimmedTitle}" published to ${category}!`
+          ? 'Gallery item updated and synced!'
+          : `${mediaType === 'video' ? 'Video' : 'Picture'} "${trimmedTitle}" published to ${category}!`
       );
     } finally {
       setIsSaving(false);
@@ -135,8 +181,9 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
   const handleDelete = async (item: GalleryItem) => {
     if (!window.confirm(`Delete "${item.title}" from the ${item.category} gallery?`)) return;
     const updatedGallery = galleryItems.filter((g) => g.id !== item.id);
+    await removePersistentMedia(`gallery_item_${item.id}`);
     updateSchoolInfo({ galleryItems: updatedGallery });
-    onRegisterChange(`Removed gallery picture: ${item.title}`);
+    onRegisterChange(`Removed gallery item: ${item.title}`);
     await syncToFirebaseAccount({ schoolInfo: { ...schoolInfo, galleryItems: updatedGallery } });
     if (editingId === item.id) resetForm();
     onSuccess(`Removed "${item.title}" from gallery.`);
@@ -157,10 +204,10 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
             </div>
             <div>
               <h3 className="font-heading text-lg font-bold text-stone-900">
-                {editingId ? 'Edit School Picture' : 'Upload Picture to Gallery'}
+                {editingId ? 'Edit Gallery Item' : 'Upload Picture or Video to Gallery'}
               </h3>
               <p className="text-xs text-stone-500">
-                Enter a picture title first, select a category, then upload the image.
+                Enter a title first, select a category, then upload a picture or video.
               </p>
             </div>
           </div>
@@ -181,7 +228,7 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
           {/* Step 1: Title Required Before Upload */}
           <div>
             <label className="block text-xs font-semibold text-stone-700 mb-1">
-              1. Picture Title <span className="text-rose-600">*</span>
+              1. Title (Picture or Video) <span className="text-rose-600">*</span>
             </label>
             <input
               ref={titleInputRef}
@@ -192,7 +239,7 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
                 setTitle(e.target.value);
                 if (e.target.value.trim()) setTitleWarning(null);
               }}
-              placeholder="e.g. Main Campus Administration Block"
+              placeholder="e.g. Speech and Prize Giving Highlights"
               className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-xl bg-stone-50 focus:bg-white focus:outline-none focus:border-[#14532d]"
             />
           </div>
@@ -222,10 +269,10 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
             </div>
           )}
 
-          {/* Step 3: Upload Picture (Requires Title First) */}
+          {/* Step 3: Upload Picture or Video (Requires Title First) */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-stone-700">
-              3. Upload Picture
+              3. Upload Picture or Video
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <label
@@ -237,11 +284,11 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
                 }`}
               >
                 <Upload className="w-4 h-4" />
-                <span>{imageUrl ? 'Replace Picture' : 'Choose Picture to Upload'}</span>
+                <span>{imageUrl ? 'Replace File' : 'Choose Picture or Video'}</span>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,video/*"
                   disabled={!title.trim()}
                   onChange={handleFileChange}
                   className="hidden"
@@ -250,7 +297,7 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
 
               {!title.trim() && (
                 <span className="text-xs text-stone-500">
-                  Enter a title above to unlock picture upload.
+                  Enter a title above to unlock upload.
                 </span>
               )}
             </div>
@@ -258,13 +305,23 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
 
           {imageUrl && (
             <div className="space-y-1.5">
-              <img
-                src={imageUrl}
-                alt={title || 'Preview'}
-                className="w-full h-48 object-cover rounded-xl border border-stone-200"
-              />
+              {mediaType === 'video' ? (
+                <video
+                  src={imageUrl}
+                  controls
+                  playsInline
+                  className="w-full h-52 rounded-xl border border-stone-200 bg-black"
+                />
+              ) : (
+                <img
+                  src={imageUrl}
+                  alt={title || 'Preview'}
+                  className="w-full h-48 object-cover rounded-xl border border-stone-200"
+                />
+              )}
               <p className="text-xs text-stone-500">
-                Preview: <span className="font-semibold text-stone-800">{title}</span> · {category}
+                Preview: <span className="font-semibold text-stone-800">{title}</span> · {category} ·{' '}
+                {mediaType === 'video' ? 'Video' : 'Photo'}
               </p>
             </div>
           )}
@@ -279,22 +336,22 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
               {isSaving
                 ? 'Saving...'
                 : editingId
-                ? 'Save Picture Changes'
-                : 'Publish Picture to Gallery'}
+                ? 'Save Changes'
+                : 'Publish to Gallery'}
             </span>
           </button>
         </form>
       </div>
 
-      {/* Right: Uploaded Pictures Management */}
+      {/* Right: Uploaded Pictures & Videos Management */}
       <div className="lg:col-span-6 bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 pb-4">
           <div>
             <h3 className="font-heading text-lg font-bold text-stone-900">
-              Uploaded Pictures ({galleryItems.length})
+              Uploaded Media ({galleryItems.length})
             </h3>
             <p className="text-xs text-stone-500">
-              Manage pictures shown on the public Gallery page.
+              Manage pictures and videos shown on the public Gallery page.
             </p>
           </div>
 
@@ -318,55 +375,67 @@ export const DeveloperPortalGalleryTab: React.FC<Props> = ({ onSuccess, onRegist
 
         {visibleItems.length === 0 ? (
           <div className="py-16 text-center text-xs text-stone-400">
-            No pictures uploaded {filterCat === 'All' ? 'yet' : `in ${filterCat} yet`}.
+            No pictures or videos uploaded {filterCat === 'All' ? 'yet' : `in ${filterCat} yet`}.
           </div>
         ) : (
           <div className="divide-y divide-stone-200 max-h-[540px] overflow-y-auto pr-1">
-            {visibleItems.map((item) => (
-              <div key={item.id} className="py-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    referrerPolicy="no-referrer"
-                    className="w-16 h-12 object-cover rounded-lg border border-stone-200 shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-stone-900 truncate">{item.title}</div>
-                    <div className="text-xs text-stone-500">
-                      <span>{item.category}</span>
-                      <span aria-hidden="true" className="mx-1.5">·</span>
-                      <span className="tabular-nums">{item.uploadedAt}</span>
+            {visibleItems.map((item) => {
+              const isVideo = isVideoMedia(item);
+              return (
+                <div key={item.id} className="py-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {isVideo ? (
+                      <div className="w-16 h-12 rounded-lg border border-stone-200 bg-stone-900 text-white flex items-center justify-center shrink-0">
+                        <Video className="w-5 h-5" />
+                      </div>
+                    ) : (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        referrerPolicy="no-referrer"
+                        className="w-16 h-12 object-cover rounded-lg border border-stone-200 shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-stone-900 truncate">{item.title}</div>
+                      <div className="text-xs text-stone-500">
+                        <span>{item.category}</span>
+                        <span aria-hidden="true" className="mx-1.5">·</span>
+                        <span>{isVideo ? 'Video' : 'Photo'}</span>
+                        <span aria-hidden="true" className="mx-1.5">·</span>
+                        <span className="tabular-nums">{item.uploadedAt}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingId(item.id);
-                      setTitle(item.title);
-                      setCategory(item.category);
-                      setImageUrl(item.imageUrl);
-                      setTitleWarning(null);
-                    }}
-                    className="p-1.5 text-stone-600 hover:bg-stone-100 rounded-lg cursor-pointer"
-                    title="Edit picture"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(item)}
-                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                    title="Delete picture"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setTitle(item.title);
+                        setCategory(item.category);
+                        setMediaType(isVideo ? 'video' : 'image');
+                        setImageUrl(item.imageUrl);
+                        setTitleWarning(null);
+                      }}
+                      className="p-1.5 text-stone-600 hover:bg-stone-100 rounded-lg cursor-pointer"
+                      title="Edit item"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(item)}
+                      className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                      title="Delete item"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

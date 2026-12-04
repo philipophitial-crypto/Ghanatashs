@@ -309,6 +309,23 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setHeadTeacher(prev => ({ ...prev, imageUrl: img }));
       }
     });
+    // Restore large gallery photos/videos stored in IndexedDB
+    setSchoolInfo(prev => {
+      if (Array.isArray(prev.galleryItems) && prev.galleryItems.length > 0) {
+        Promise.all(
+          prev.galleryItems.map(async (item) => {
+            if (item.imageUrl === `idb_ref:${item.id}`) {
+              const cached = await getPersistentMedia(`gallery_item_${item.id}`);
+              return cached ? { ...item, imageUrl: cached } : item;
+            }
+            return item;
+          })
+        ).then((hydrated) => {
+          setSchoolInfo(curr => ({ ...curr, galleryItems: hydrated }));
+        });
+      }
+      return prev;
+    });
   }, []);
 
   // Load from Google Cloud Storage & Firebase on mount
@@ -527,10 +544,22 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // Keep local storage synchronized as instant offline mirror
+  // Keep local storage synchronized as instant offline mirror (offload large gallery videos/images to IndexedDB)
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.SCHOOL_INFO, JSON.stringify(schoolInfo));
+      const mirrorInfo: SchoolInfo = Array.isArray(schoolInfo.galleryItems)
+        ? {
+            ...schoolInfo,
+            galleryItems: schoolInfo.galleryItems.map((item) => {
+              if (item.imageUrl && item.imageUrl.startsWith('data:') && item.imageUrl.length > 120000) {
+                setPersistentMedia(`gallery_item_${item.id}`, item.imageUrl);
+                return { ...item, imageUrl: `idb_ref:${item.id}` };
+              }
+              return item;
+            })
+          }
+        : schoolInfo;
+      localStorage.setItem(STORAGE_KEYS.SCHOOL_INFO, JSON.stringify(mirrorInfo));
     } catch (e) {
       console.warn('Local storage mirror note (SchoolInfo):', e);
     }

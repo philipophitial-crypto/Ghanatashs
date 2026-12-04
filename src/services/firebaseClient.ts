@@ -1036,7 +1036,7 @@ function sanitizeDocId(rawId: string): string {
   return cleaned || `media_${Date.now()}`;
 }
 
-// Offload uploaded News images to Storage or media/{id} subcollection
+// Offload uploaded News/Gallery images & videos to Storage or media/{id} subcollection
 async function offloadCommunityImage(rawKey: string, imageUrl: string): Promise<string> {
   if (!imageUrl || !imageUrl.startsWith('data:')) return imageUrl;
   const mediaKey = sanitizeDocId(`cm_${rawKey}`);
@@ -1051,15 +1051,41 @@ async function offloadCommunityImage(rawKey: string, imageUrl: string): Promise<
     if (imageUrl.length <= CHUNK_SIZE) {
       await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', mediaKey), {
         title: mediaKey,
-        type: 'community_photo',
+        type: 'community_media',
         url: imageUrl,
+        numChunks: 0,
+        uploadedAt: new Date().toISOString()
+      });
+      return `media_ref:${mediaKey}`;
+    }
+
+    // Chunk oversized media (e.g. videos) into media/{mediaKey}_chunk_{i} so main doc stays < 1MB
+    const numChunks = Math.ceil(imageUrl.length / CHUNK_SIZE);
+    if (numChunks <= 30) {
+      for (let i = 0; i < numChunks; i++) {
+        const chunk = imageUrl.substring(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        const chunkKey = sanitizeDocId(`${mediaKey}_c_${i}`);
+        await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', chunkKey), {
+          title: chunkKey,
+          type: 'community_media_chunk',
+          index: i,
+          url: chunk,
+          uploadedAt: new Date().toISOString()
+        });
+      }
+      await setDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', mediaKey), {
+        title: mediaKey,
+        type: 'community_media',
+        url: 'chunked',
+        numChunks,
+        totalLength: imageUrl.length,
         uploadedAt: new Date().toISOString()
       });
       return `media_ref:${mediaKey}`;
     }
   } catch (err) {
     if (!handleQuotaError(err)) {
-      console.warn('News photo offload note:', err);
+      console.warn('Media offload note:', err);
     }
   }
   return imageUrl;
@@ -1072,12 +1098,25 @@ async function resolveCommunityImageRef(url: string | undefined): Promise<string
   try {
     const snap = await getDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', mediaKey));
     if (snap.exists()) {
-      const resolved = snap.data()?.url;
-      if (typeof resolved === 'string' && resolved.length > 0) return resolved;
+      const data = snap.data();
+      if (data?.numChunks && data.numChunks > 0) {
+        let reassembled = '';
+        for (let i = 0; i < data.numChunks; i++) {
+          const chunkKey = sanitizeDocId(`${mediaKey}_c_${i}`);
+          const chunkSnap = await getDoc(doc(db, 'schools', SCHOOL_DOC_ID, 'media', chunkKey));
+          if (chunkSnap.exists()) {
+            const part = chunkSnap.data()?.url;
+            if (typeof part === 'string') reassembled += part;
+          }
+        }
+        if (reassembled.length > 0) return reassembled;
+      }
+      const resolved = data?.url;
+      if (typeof resolved === 'string' && resolved.length > 0 && resolved !== 'chunked') return resolved;
     }
   } catch (err) {
     if (!handleQuotaError(err)) {
-      console.warn('News photo hydration note:', err);
+      console.warn('Media hydration note:', err);
     }
   }
   return '';

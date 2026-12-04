@@ -1,9 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useSchool } from '../context/SchoolContext';
 import { GalleryCategory, GalleryItem } from '../types';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 
 const GALLERY_CATEGORIES: ('All' | GalleryCategory)[] = ['All', 'Campus', 'Ceremonials', 'Others'];
+
+function isVideoItem(item: GalleryItem): boolean {
+  if (item.mediaType === 'video') return true;
+  if (!item.imageUrl) return false;
+  if (item.imageUrl.startsWith('data:video/')) return true;
+  return /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(item.imageUrl);
+}
 
 export const GalleryPage: React.FC = () => {
   const { schoolInfo } = useSchool();
@@ -12,31 +19,31 @@ export const GalleryPage: React.FC = () => {
     : [];
 
   const [selectedCategory, setSelectedCategory] = useState<'All' | GalleryCategory>('All');
-  const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [failedMedia, setFailedMedia] = useState<Record<string, boolean>>({});
 
-  const filteredPhotos = galleryItems.filter((item) =>
+  const filteredItems = galleryItems.filter((item) =>
     selectedCategory === 'All' ? true : item.category === selectedCategory
   );
 
   useEffect(() => {
-    if (activePhotoIndex === null) return;
+    if (activeIndex === null) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setActivePhotoIndex(null);
-      } else if (e.key === 'ArrowRight' && filteredPhotos.length > 1) {
-        setActivePhotoIndex((prev) => (prev === null ? null : (prev + 1) % filteredPhotos.length));
-      } else if (e.key === 'ArrowLeft' && filteredPhotos.length > 1) {
-        setActivePhotoIndex((prev) =>
-          prev === null ? null : (prev - 1 + filteredPhotos.length) % filteredPhotos.length
+        setActiveIndex(null);
+      } else if (e.key === 'ArrowRight' && filteredItems.length > 1) {
+        setActiveIndex((prev) => (prev === null ? null : (prev + 1) % filteredItems.length));
+      } else if (e.key === 'ArrowLeft' && filteredItems.length > 1) {
+        setActiveIndex((prev) =>
+          prev === null ? null : (prev - 1 + filteredItems.length) % filteredItems.length
         );
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activePhotoIndex, filteredPhotos.length]);
+  }, [activeIndex, filteredItems.length]);
 
-  const activePhoto = activePhotoIndex !== null ? filteredPhotos[activePhotoIndex] ?? null : null;
+  const activeItem = activeIndex !== null ? filteredItems[activeIndex] ?? null : null;
 
   return (
     <div className="bg-white text-stone-900 py-14 sm:py-20 min-h-[70vh]">
@@ -45,18 +52,18 @@ export const GalleryPage: React.FC = () => {
         <header className="border-b border-stone-200 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2.5">
             <p className="text-xs uppercase tracking-widest font-semibold text-stone-500">
-              Official School Photography · Dodowa
+              Official School Media · Dodowa
             </p>
             <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#14532d] tracking-tight text-balance">
-              School Photo Gallery
+              School Gallery
             </h1>
             <p className="text-sm sm:text-base text-stone-600 font-academic max-w-2xl leading-relaxed">
-              Photographs across Campus, Ceremonials, and Others.
+              Pictures and videos across Campus, Ceremonials, and Others.
             </p>
           </div>
 
           {/* Interactive Category Filter Controls */}
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Photo Categories">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Gallery Categories">
             {GALLERY_CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat;
               return (
@@ -67,7 +74,7 @@ export const GalleryPage: React.FC = () => {
                   aria-selected={isSelected}
                   onClick={() => {
                     setSelectedCategory(cat);
-                    setActivePhotoIndex(null);
+                    setActiveIndex(null);
                   }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isSelected
@@ -82,61 +89,83 @@ export const GalleryPage: React.FC = () => {
           </div>
         </header>
 
-        {/* Blank Gallery Area When No Pictures Uploaded Yet */}
-        {filteredPhotos.length === 0 ? (
+        {/* Blank Gallery Area When No Media Uploaded Yet */}
+        {filteredItems.length === 0 ? (
           <div className="min-h-[38vh] flex items-center justify-center">
             <p className="text-sm text-stone-400">
               {selectedCategory === 'All'
-                ? 'No pictures have been uploaded yet.'
-                : `No pictures uploaded in ${selectedCategory} yet.`}
+                ? 'No pictures or videos have been uploaded yet.'
+                : `No pictures or videos uploaded in ${selectedCategory} yet.`}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-            {filteredPhotos.map((item, idx) => (
-              <figure
-                key={item.id}
-                onClick={() => setActivePhotoIndex(idx)}
-                className="group cursor-pointer bg-white rounded-2xl border border-stone-200 overflow-hidden hover:border-stone-300 transition-colors"
-              >
-                <div className="aspect-[4/3] w-full bg-stone-100 overflow-hidden">
-                  {!failedImages[item.id] ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      onError={() => setFailedImages((prev) => ({ ...prev, [item.id]: true }))}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-stone-500 px-4 text-center">
-                      {item.title}
-                    </div>
-                  )}
-                </div>
-
-                <figcaption className="p-4 space-y-1">
-                  <h2 className="font-heading text-base font-bold text-stone-900 leading-snug">
-                    {item.title}
-                  </h2>
-                  <div className="flex items-center gap-2 text-xs text-stone-500">
-                    <span className="font-medium text-[#14532d]">{item.category}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{item.uploadedAt}</span>
+            {filteredItems.map((item, idx) => {
+              const isVideo = isVideoItem(item);
+              const isUnavailable = failedMedia[item.id] || !item.imageUrl || item.imageUrl.startsWith('idb_ref:');
+              return (
+                <figure
+                  key={item.id}
+                  onClick={() => setActiveIndex(idx)}
+                  className="group cursor-pointer bg-white rounded-2xl border border-stone-200 overflow-hidden hover:border-stone-300 transition-colors"
+                >
+                  <div className="aspect-[4/3] w-full bg-stone-900 overflow-hidden relative">
+                    {isUnavailable ? (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-stone-400 px-4 text-center bg-stone-100">
+                        {item.title}
+                      </div>
+                    ) : isVideo ? (
+                      <>
+                        <video
+                          src={item.imageUrl}
+                          preload="metadata"
+                          muted
+                          playsInline
+                          onError={() => setFailedMedia((prev) => ({ ...prev, [item.id]: true }))}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition-colors flex items-center justify-center">
+                          <div className="w-12 h-12 rounded-full bg-white/95 text-[#14532d] flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
+                            <Play className="w-5 h-5 fill-current ml-0.5" />
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        onError={() => setFailedMedia((prev) => ({ ...prev, [item.id]: true }))}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    )}
                   </div>
-                </figcaption>
-              </figure>
-            ))}
+
+                  <figcaption className="p-4 space-y-1">
+                    <h2 className="font-heading text-base font-bold text-stone-900 leading-snug">
+                      {item.title}
+                    </h2>
+                    <div className="flex items-center gap-2 text-xs text-stone-500">
+                      <span className="font-medium text-[#14532d]">{item.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{isVideo ? 'Video' : 'Photo'}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">{item.uploadedAt}</span>
+                    </div>
+                  </figcaption>
+                </figure>
+              );
+            })}
           </div>
         )}
       </div>
 
       {/* Fullscreen Lightbox Viewer */}
-      {activePhoto && (
+      {activeItem && (
         <div
           className="fixed inset-0 z-50 bg-stone-950/90 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
-          onClick={() => setActivePhotoIndex(null)}
+          onClick={() => setActiveIndex(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -144,46 +173,57 @@ export const GalleryPage: React.FC = () => {
           >
             <button
               type="button"
-              onClick={() => setActivePhotoIndex(null)}
-              aria-label="Close photo viewer"
+              onClick={() => setActiveIndex(null)}
+              aria-label="Close media viewer"
               className="self-end p-2.5 rounded-lg bg-stone-900/90 text-white hover:bg-stone-800 border border-white/15 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="relative w-full flex items-center justify-center">
-              {filteredPhotos.length > 1 && (
+              {filteredItems.length > 1 && (
                 <button
                   type="button"
                   onClick={() =>
-                    setActivePhotoIndex(
+                    setActiveIndex(
                       (prev) =>
-                        prev === null ? null : (prev - 1 + filteredPhotos.length) % filteredPhotos.length
+                        prev === null ? null : (prev - 1 + filteredItems.length) % filteredItems.length
                     )
                   }
-                  aria-label="Previous photo"
+                  aria-label="Previous item"
                   className="absolute left-2 sm:left-4 z-10 p-2.5 rounded-lg bg-stone-950/80 text-white hover:bg-stone-900 border border-white/15 cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
               )}
 
-              <img
-                src={activePhoto.imageUrl}
-                alt={activePhoto.title}
-                referrerPolicy="no-referrer"
-                className="max-h-[75vh] w-auto max-w-full rounded-xl object-contain bg-stone-950"
-              />
+              {isVideoItem(activeItem) ? (
+                <video
+                  key={activeItem.id}
+                  src={activeItem.imageUrl}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="max-h-[75vh] w-auto max-w-full rounded-xl bg-black"
+                />
+              ) : (
+                <img
+                  src={activeItem.imageUrl}
+                  alt={activeItem.title}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[75vh] w-auto max-w-full rounded-xl object-contain bg-stone-950"
+                />
+              )}
 
-              {filteredPhotos.length > 1 && (
+              {filteredItems.length > 1 && (
                 <button
                   type="button"
                   onClick={() =>
-                    setActivePhotoIndex((prev) =>
-                      prev === null ? null : (prev + 1) % filteredPhotos.length
+                    setActiveIndex((prev) =>
+                      prev === null ? null : (prev + 1) % filteredItems.length
                     )
                   }
-                  aria-label="Next photo"
+                  aria-label="Next item"
                   className="absolute right-2 sm:right-4 z-10 p-2.5 rounded-lg bg-stone-950/80 text-white hover:bg-stone-900 border border-white/15 cursor-pointer"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -192,11 +232,13 @@ export const GalleryPage: React.FC = () => {
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-heading text-lg font-bold text-white">{activePhoto.title}</h3>
+              <h3 className="font-heading text-lg font-bold text-white">{activeItem.title}</h3>
               <p className="text-xs text-stone-300">
-                <span>{activePhoto.category}</span>
+                <span>{activeItem.category}</span>
                 <span aria-hidden="true" className="mx-2">·</span>
-                <span className="tabular-nums">{activePhoto.uploadedAt}</span>
+                <span>{isVideoItem(activeItem) ? 'Video' : 'Photo'}</span>
+                <span aria-hidden="true" className="mx-2">·</span>
+                <span className="tabular-nums">{activeItem.uploadedAt}</span>
               </p>
             </div>
           </div>

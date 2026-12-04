@@ -188,6 +188,7 @@ export interface GalleryItem {
   id: string;
   title: string;
   category: GalleryCategory;
+  mediaType?: 'image' | 'video';
   imageUrl: string;
   uploadedAt: string;
 }
