@@ -11,6 +11,7 @@ import { ContactInfoSection } from './components/ContactInfoSection';
 import { DeveloperPortal } from './components/DeveloperPortal';
 import { AcademicsSection } from './components/AcademicsSection';
 import { NewsEventsPage } from './components/NewsEventsPage';
+import { GalleryPage } from './components/GalleryPage';
 import { PortalSectionsNav } from './components/PortalSectionsNav';
 import { Footer } from './components/Footer';
 
@@ -39,6 +40,8 @@ const MainContent: React.FC = () => {
           {activeTab === 'headteacher' && <HeadTeacherSection />}
 
           {activeTab === 'news' && <NewsEventsPage />}
+
+          {activeTab === 'gallery' && <GalleryPage />}
 
           {activeTab === 'developer' && <DeveloperPortal />}
 

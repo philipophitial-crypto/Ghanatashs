@@ -884,7 +884,8 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const enrichedSchoolInfo: SchoolInfo = {
     ...schoolInfo,
-    newsItems: schoolInfo.newsItems !== undefined ? schoolInfo.newsItems : DEFAULT_NEWS_ITEMS
+    newsItems: schoolInfo.newsItems !== undefined ? schoolInfo.newsItems : DEFAULT_NEWS_ITEMS,
+    galleryItems: Array.isArray(schoolInfo.galleryItems) ? schoolInfo.galleryItems : []
   };
 
   return (

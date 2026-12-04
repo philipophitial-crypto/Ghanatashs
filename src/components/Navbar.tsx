@@ -14,7 +14,8 @@ import {
   Award,
   Newspaper,
   ChevronDown,
-  Music
+  Music,
+  Images
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -52,6 +53,7 @@ export const Navbar: React.FC = () => {
 
   const primaryLinks = [
     { id: 'academics', label: 'Academics', icon: GraduationCap },
+    { id: 'gallery', label: 'Gallery', icon: Images },
     { id: 'news', label: 'News', icon: Newspaper },
     { id: 'contact', label: 'Contact', icon: Phone },
   ];
@@ -59,6 +61,7 @@ export const Navbar: React.FC = () => {
   const allMobileNavItems = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'academics', label: 'Academics & Houses', icon: GraduationCap },
+    { id: 'gallery', label: 'Photo Gallery', icon: Images },
     { id: 'news', label: 'News', icon: Newspaper },
     { id: 'vision', label: 'Vision & Values', icon: Compass },
     { id: 'headteacher', label: 'Head Teacher', icon: Award },
@@ -279,6 +282,16 @@ export const Navbar: React.FC = () => {
         >
           <GraduationCap className={`w-5 h-5 mb-0.5 ${activeTab === 'academics' ? 'text-[#14532d] stroke-[2.5]' : 'text-stone-500'}`} />
           <span>Academics</span>
+        </button>
+
+        <button
+          onClick={() => handleNavClick('gallery')}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer ${
+            activeTab === 'gallery' ? 'text-[#14532d]' : 'text-stone-500 hover:text-stone-900'
+          }`}
+        >
+          <Images className={`w-5 h-5 mb-0.5 ${activeTab === 'gallery' ? 'text-[#14532d] stroke-[2.5]' : 'text-stone-500'}`} />
+          <span>Gallery</span>
         </button>
 
         <button

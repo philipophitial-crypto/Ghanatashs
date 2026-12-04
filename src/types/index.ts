@@ -182,6 +182,16 @@ export interface NewsItem {
   featured?: boolean;
 }
 
+export type GalleryCategory = 'Campus' | 'Ceremonials' | 'Others';
+
+export interface GalleryItem {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  imageUrl: string;
+  uploadedAt: string;
+}
+
 export interface SchoolInformation {
   name: string;
   shortName: string;
@@ -230,4 +240,5 @@ export interface SchoolInformation {
   ptaExecutives?: PtaExecutiveItem[];
   accreditation?: string;
   newsItems?: NewsItem[];
+  galleryItems?: GalleryItem[];
 }

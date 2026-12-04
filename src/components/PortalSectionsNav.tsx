@@ -13,6 +13,7 @@ export const PortalSectionsNav: React.FC = () => {
   const sections = [
     { id: 'history', title: 'School History & Founder', subtitle: 'Heritage & 1936 Roots' },
     { id: 'academics', title: 'Academic Programs & Classes', subtitle: '6 GES Tracks & 39 Classes' },
+    { id: 'gallery', title: 'School Photo Gallery', subtitle: 'Campus, Ceremonials & Others' },
     { id: 'anthem', title: 'School Anthem & Fanfare', subtitle: 'Official Hymn & Audio' },
     { id: 'vision', title: 'Vision, Mission & Motto', subtitle: 'Carpe Diem Core Ideals' },
     { id: 'headteacher', title: 'Office of the Head Teacher', subtitle: 'Madam Constance Amofa' },

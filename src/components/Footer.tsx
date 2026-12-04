@@ -117,6 +117,14 @@ export const Footer: React.FC = () => {
               <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
                   <button
+                    onClick={() => handleNav('gallery')}
+                    className="text-stone-300 hover:text-yellow-300 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Photo Gallery
+                  </button>
+                </li>
+                <li>
+                  <button
                     onClick={() => handleNav('anthem')}
                     className="text-stone-300 hover:text-yellow-300 transition-colors cursor-pointer whitespace-nowrap"
                   >

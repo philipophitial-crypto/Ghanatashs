@@ -6,7 +6,8 @@ import {
   SubjectScore,
   ProgramType,
   CourseConfig,
-  NewsItem
+  NewsItem,
+  GalleryItem
 } from '../types';
 
 export function calculateGrade(totalScore: number): { grade: SubjectScore['grade']; interpretation: string; points: number } {
@@ -236,6 +237,7 @@ export const DEFAULT_SCHOOL_INFO: SchoolInformation = {
     audioFileName: 'Ghanata_Senior_High_School_Anthem_53734867.mp3'
   },
   logoUrl: '/logo.png',
+  galleryItems: [],
   coreValues: [
     'Integrity',
     'Perseverance',
@@ -678,6 +680,8 @@ export const ACADEMIC_PROGRAMS = [
     careers: 'Medicine, Engineering, Pharmacy, Computer Science, Biotechnology'
   }
 ];
+
+export const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [];
 
 export const DEFAULT_TEACHER_PASSWORD = 'CarpeDiem1936';
 export const DEVELOPER_PASSWORD = 'Osabutey1936';

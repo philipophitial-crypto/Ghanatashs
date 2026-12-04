@@ -717,12 +717,23 @@ export async function saveSchoolDataToFirebase(data: {
         )
       : data.schoolInfo?.newsItems;
 
+    const offloadedGalleryItems = Array.isArray(data.schoolInfo?.galleryItems)
+      ? await Promise.all(
+          data.schoolInfo.galleryItems.map(async (item: any) =>
+            item?.imageUrl?.startsWith('data:')
+              ? { ...item, imageUrl: await offloadCommunityImage(`gallery_${item.id}`, item.imageUrl) }
+              : item
+          )
+        )
+      : data.schoolInfo?.galleryItems;
+
     const schoolInfoToSave = {
       ...data.schoolInfo,
       ...(safeLogoUrl !== undefined ? { logoUrl: safeLogoUrl } : {}),
       ...(safeHero ? { hero: safeHero } : {}),
       ...(safeAnthem ? { anthem: safeAnthem } : {}),
-      ...(offloadedNewsItems !== undefined ? { newsItems: offloadedNewsItems } : {})
+      ...(offloadedNewsItems !== undefined ? { newsItems: offloadedNewsItems } : {}),
+      ...(offloadedGalleryItems !== undefined ? { galleryItems: offloadedGalleryItems } : {})
     };
 
     const sanitizedSchoolData = sanitizeForFirestore({
@@ -1087,9 +1098,11 @@ async function hydrateCommunityImagesInSchoolInfo(info: any): Promise<any> {
   };
 
   const newsItems = await resolveList(info.newsItems);
+  const galleryItems = await resolveList(info.galleryItems);
 
   return {
     ...info,
-    ...(info.newsItems !== undefined ? { newsItems } : {})
+    ...(info.newsItems !== undefined ? { newsItems } : {}),
+    ...(info.galleryItems !== undefined ? { galleryItems } : {})
   };
 }

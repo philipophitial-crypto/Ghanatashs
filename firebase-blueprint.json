@@ -13,7 +13,8 @@
         "campusAddress": { "type": "string" },
         "officeHours": { "type": "string" },
         "gpsCoordinates": { "type": "string" },
-        "newsItems": { "type": "array" }
+        "newsItems": { "type": "array" },
+        "galleryItems": { "type": "array" }
       },
       "required": ["name", "shortName"]
     },

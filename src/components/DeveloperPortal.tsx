@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useSchool } from '../context/SchoolContext';
 import { SchoolCrest } from './SchoolCrest';
 import { DeveloperPortalCommunityTab } from './DeveloperPortalCommunityTab';
+import { DeveloperPortalGalleryTab } from './DeveloperPortalGalleryTab';
 import { 
   UserCheck, 
   Settings, 
@@ -151,7 +152,8 @@ export const DeveloperPortal: React.FC = () => {
     | 'firebase-sync'
     | 'courses-classes'
     | 'batch-promotions'
-    | 'community-hub';
+    | 'community-hub'
+    | 'gallery';
 
   const [activeTab, setActiveDevTab] = useState<DevTab>('hero');
   const [successToast, setSuccessToast] = useState<string | null>(null);
@@ -186,6 +188,7 @@ export const DeveloperPortal: React.FC = () => {
       case 'courses-classes': return 'Courses & Classes';
       case 'batch-promotions': return 'Batch Promotions';
       case 'community-hub': return 'News';
+      case 'gallery': return 'School Photo Gallery';
       default: return 'System Settings';
     }
   };
@@ -1528,6 +1531,23 @@ export const DeveloperPortal: React.FC = () => {
             {modifiedTabs['community-hub'] && (
               <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
                 {modifiedTabs['community-hub'].count}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setActiveDevTab('gallery')}
+            className={`px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer ${
+              activeTab === 'gallery'
+                ? 'bg-[#14532d] text-white shadow-xs'
+                : 'bg-white text-stone-700 hover:bg-stone-200 border border-stone-200'
+            }`}
+          >
+            <ImageIcon className="w-4 h-4 text-yellow-400" />
+            <span>Photo Gallery</span>
+            {modifiedTabs['gallery'] && (
+              <span className="text-[10px] bg-amber-400 text-stone-900 px-1.5 py-0.2 rounded font-bold">
+                {modifiedTabs['gallery'].count}
               </span>
             )}
           </button>
@@ -4570,6 +4590,14 @@ export const DeveloperPortal: React.FC = () => {
           <DeveloperPortalCommunityTab
             onSuccess={showToast}
             onRegisterChange={(desc) => registerChange('community-hub', desc)}
+          />
+        )}
+
+        {/* TAB: SCHOOL PHOTO GALLERY */}
+        {activeTab === 'gallery' && (
+          <DeveloperPortalGalleryTab
+            onSuccess={showToast}
+            onRegisterChange={(desc) => registerChange('gallery', desc)}
           />
         )}
 
