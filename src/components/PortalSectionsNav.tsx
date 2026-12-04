@@ -116,7 +116,6 @@ export const PortalSectionsNav: React.FC = () => {
                     <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
                       Heritage
                     </span>
-                    <BookOpen className="w-4 h-4 text-[#14532d]" />
                   </div>
 
                   <h4 className="font-heading text-base font-bold text-stone-900 group-hover:text-[#14532d] transition-colors leading-snug">
@@ -147,7 +146,6 @@ export const PortalSectionsNav: React.FC = () => {
                     <span className="text-xs font-bold text-stone-800 uppercase tracking-wider">
                       Governance
                     </span>
-                    <Award className="w-4 h-4 text-[#14532d]" />
                   </div>
 
                   <h4 className="font-heading text-base font-bold text-stone-900 group-hover:text-[#14532d] transition-colors leading-snug">
