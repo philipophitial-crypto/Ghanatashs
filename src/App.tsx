@@ -11,8 +11,8 @@ import { ContactInfoSection } from './components/ContactInfoSection';
 import { DeveloperPortal } from './components/DeveloperPortal';
 import { AcademicsSection } from './components/AcademicsSection';
 import { NewsEventsPage } from './components/NewsEventsPage';
+import { PortalSectionsNav } from './components/PortalSectionsNav';
 import { Footer } from './components/Footer';
-import { ScrollProgressBar } from './components/Motion3D';
 
 const MainContent: React.FC = () => {
   const { activeTab } = useSchool();
@@ -27,7 +27,12 @@ const MainContent: React.FC = () => {
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          {activeTab === 'home' && <Hero />}
+          {activeTab === 'home' && (
+            <>
+              <Hero />
+              <PortalSectionsNav />
+            </>
+          )}
 
           {activeTab === 'vision' && <VisionMissionMotto />}
 
@@ -68,7 +73,6 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <SchoolProvider>
         <div className="min-h-screen bg-stone-50 text-stone-900 flex flex-col font-sans">
-          <ScrollProgressBar />
           <Navbar />
           <MainContent />
         </div>

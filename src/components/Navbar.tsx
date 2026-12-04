@@ -185,16 +185,13 @@ export const Navbar: React.FC = () => {
 
               {primaryLinks.map((item) => {
                 const isActive = activeTab === item.id;
-                const isHighlight = item.id === 'pta';
                 return (
                   <button
                     key={item.id}
                     onClick={() => handleNavClick(item.id)}
                     className={`px-2.5 py-2 text-xs font-medium rounded-md transition-colors relative cursor-pointer whitespace-nowrap shrink-0 ${
                       isActive
-                        ? isHighlight
-                          ? 'text-[#14532d] bg-yellow-50 font-bold border border-yellow-200'
-                          : 'text-[#14532d] font-semibold bg-emerald-50/70'
+                        ? 'text-[#14532d] font-semibold bg-emerald-50/70'
                         : 'text-stone-700 hover:text-stone-950 hover:bg-stone-100/70'
                     }`}
                   >

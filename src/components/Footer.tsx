@@ -4,7 +4,7 @@ import { SchoolCrest } from './SchoolCrest';
 import { Settings } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { schoolInfo, headTeacher, setActiveTab } = useSchool();
+  const { schoolInfo, headTeacher, activeTab, setActiveTab } = useSchool();
 
   const handleNav = (tab: string) => {
     setActiveTab(tab);
@@ -121,14 +121,6 @@ export const Footer: React.FC = () => {
                     className="text-stone-300 hover:text-yellow-300 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     School Anthem
-                  </button>
-                </li>
-                <li>
-                  <button
-                    onClick={() => handleNav('pta')}
-                    className="text-stone-300 hover:text-yellow-300 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    PTA Notices
                   </button>
                 </li>
                 <li>
