@@ -24,18 +24,18 @@ export const Footer: React.FC = () => {
                 <h3 className="font-heading font-bold text-lg text-white tracking-tight">
                   {schoolInfo.name}
                 </h3>
-                <p className="text-xs text-yellow-300/90 font-medium">
+                <p className="text-xs text-white/90 font-medium">
                   {schoolInfo.town}, {schoolInfo.region} · Est. {schoolInfo.established}
                 </p>
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-stone-400 leading-relaxed max-w-md">
+            <p className="text-xs sm:text-sm text-white leading-relaxed max-w-md">
               {schoolInfo.category} committed to academic excellence, moral discipline, and holistic student formation beneath the Shai Hills.
             </p>
 
             <div className="pt-1 text-xs text-stone-400 space-y-1">
-              <p className="font-academic italic text-yellow-300 text-sm">
+              <p className="font-academic italic text-white text-sm">
                 "{schoolInfo.mottoLatin}" · {schoolInfo.mottoEnglish}
               </p>
               <p>
@@ -144,7 +144,7 @@ export const Footer: React.FC = () => {
               <p>{schoolInfo.postOfficeBox}</p>
               <p className="text-stone-200 font-medium">{schoolInfo.email}</p>
               <p className="tabular-nums text-stone-300">{schoolInfo.phone}</p>
-              <p className="text-xs text-stone-400 pt-1">
+              <p className="text-xs text-white pt-1">
                 {schoolInfo.accreditation || 'Ghana Education Service (GES)'}
               </p>
             </div>
